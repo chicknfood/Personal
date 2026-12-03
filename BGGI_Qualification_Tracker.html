@@ -1004,7 +1004,23 @@
       roots.sort((a, b) => (teamSizeMap[b] || 1) - (teamSizeMap[a] || 1) || rowByIbo[a].name.localeCompare(rowByIbo[b].name));
       for (const rt of roots) walkLeaders(rt, 0);
 
-      computed = { loadedCodes, loadedBase, excludedCount, orgCounts, resolvedUplifts, focus, focusLoaded, ibos, coreRun, roster, teamLeaders };
+      const focusRecs = appState.periods[focus] || [];
+      const focusTotalPpv = focusRecs.reduce((s, r) => s + (r.ppv || 0), 0);
+      const focusTotalVcs = focusRecs.reduce((s, r) => s + (r.vcs_pv || 0), 0);
+      const focusVcsPct = focusTotalPpv > 0 ? (focusTotalVcs / focusTotalPpv) * 100 : 100;
+      const focusVcsCoverage = {
+        totalPpv: focusTotalPpv,
+        totalVcs: focusTotalVcs,
+        pct: focusVcsPct,
+        looksPending: Boolean(
+          focusLoaded &&
+          (appState.periodMeta[focus]?.mode || 'progress') !== 'final' &&
+          focusTotalPpv >= 500 &&
+          focusVcsPct < 25
+        )
+      };
+
+      computed = { loadedCodes, loadedBase, excludedCount, orgCounts, resolvedUplifts, focus, focusLoaded, focusVcsCoverage, ibos, coreRun, roster, teamLeaders };
       renderUI();
     }
 
@@ -1120,6 +1136,9 @@
         if (missingBase.length) notes.push(`<strong>Baseline awaiting:</strong> ${missingBase.join(', ')} CSV(s) (currently averaging ${loadedBase.map(c => MONTH_META[c].short).join(', ')}).`);
         if (staleProgress.length) notes.push(`<strong>In-progress report for completed month(s):</strong> ${staleProgress.join(', ')} created on or before month-end (marked Progress until a post-month-end summary is added).`);
         if (!focusLoaded) notes.push(`<strong>${fMeta.label} not uploaded yet:</strong> Upload your ${fMeta.short} progress CSV (e.g. as of the 29th) to calculate live gaps.`);
+        if (computed.focusVcsCoverage?.looksPending) {
+          notes.push(`<strong>${fMeta.label} CSV may have incomplete VCS data (${computed.focusVcsCoverage.pct.toFixed(1)}% org-wide VCS):</strong> Early-month Amway exports often show 0% VCS before customer volume finishes posting, which inflates the 60% VCS requirement (1.5&times; non-VCS PV). Export a fresh ${fMeta.short} CSV from Amway once VCS updates.`);
+        }
       }
       if (notes.length) {
         notice.classList.remove('hidden');
@@ -1288,10 +1307,15 @@
         } else if (f.pv_met && !f.vcs_met) {
           needHtml = `<div><span class="text-[var(--link)] font-semibold">PV Met • VCS Short:</span> Add <strong class="font-mono">+${fmt(f.vcs_pv_needed)} VCS PV</strong></div>`;
         } else {
-          const parts = [];
-          if (f.vcs_pv_needed > 0) parts.push(`<strong>${fmt(f.vcs_pv_needed)} VCS PV</strong>`);
-          if (f.any_pv_needed > 0) parts.push(`${fmt(f.any_pv_needed)} any PV`);
-          needHtml = `<div>Needs <strong class="font-mono">+${fmt(f.total_needed)} PV</strong> <span class="text-[var(--muted-foreground)]">(${parts.join(' + ')})</span></div>`;
+          const pvGap = Math.round(Math.max(0, r.targetPv - f.ppv) * 100) / 100;
+          if (pvGap > 0 && f.vcs_pv_needed > pvGap + 0.01) {
+            needHtml = `<div>PV gap: <strong class="font-mono">+${fmt(pvGap)} PV</strong> &bull; VCS needed: <strong class="font-mono">+${fmt(f.vcs_pv_needed)} VCS PV</strong> <span class="text-[var(--muted-foreground)]">(to lift ${f.vcs_pct.toFixed(0)}% &rarr; 60% VCS)</span></div>`;
+          } else {
+            const parts = [];
+            if (f.vcs_pv_needed > 0) parts.push(`<strong>${fmt(f.vcs_pv_needed)} VCS PV</strong>`);
+            if (f.any_pv_needed > 0) parts.push(`${fmt(f.any_pv_needed)} any PV`);
+            needHtml = `<div>Needs <strong class="font-mono">+${fmt(f.total_needed)} PV</strong> <span class="text-[var(--muted-foreground)]">(${parts.join(' + ')})</span></div>`;
+          }
         }
 
         const pips = QUAL_CODES.map(qc => {
@@ -1326,6 +1350,7 @@
             <td class="py-2.5 px-2.5 text-right font-mono tabular-nums">
               <span class="${f.vcs_met ? 'text-[var(--success)] font-bold' : f.ppv > 0 ? 'text-[var(--error)] font-semibold' : 'text-[var(--muted-foreground)]'}">${f.vcs_pct.toFixed(0)}%</span>
               <div class="text-[11px] text-[var(--muted-foreground)]">${fmt(f.vcs_pv)}</div>
+              ${computed.focusVcsCoverage?.looksPending && f.ppv > 0 && f.vcs_pv <= 0 ? `<div class="text-[10px] text-[var(--warning)] font-medium">VCS pending?</div>` : ''}
             </td>
             <td class="py-2.5 px-3">${needHtml}</td>
             <td class="py-2.5 px-2.5 text-center whitespace-nowrap">

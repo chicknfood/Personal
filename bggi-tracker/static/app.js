@@ -500,6 +500,12 @@ function renderMainTable() {
             <span class="badge badge-blue">PV Met • VCS Short</span>
             <div style="margin-top:0.22rem;">Add <strong>+${fmtPv(f.vcs_pv_needed)} VCS PV</strong> to reach 60%</div>
           </div>`;
+      } else if (f.pv_gap > 0 && f.vcs_pv_needed > f.pv_gap + 0.01) {
+        needHtml = `
+          <div class="action-note">
+            <div>PV gap: <strong>+${fmtPv(f.pv_gap)} PV</strong></div>
+            <div class="ibo-sub">Needs <strong>+${fmtPv(f.vcs_pv_needed)} VCS PV</strong> to lift ${f.vcs_pct.toFixed(0)}% &rarr; 60% VCS</div>
+          </div>`;
       } else {
         const parts = [];
         if (f.vcs_pv_needed > 0) {

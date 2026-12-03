@@ -726,13 +726,16 @@
 
     function evaluateMonth(rec, targetPv) {
       const minVcsAtTarget = Math.round(0.60 * targetPv * 100) / 100;
+      const roundedTarget = Math.round(targetPv * 100) / 100;
       if (!rec) {
         return {
           ppv: 0, vcs_pv: 0, vcs_pct: 0,
           pv_met: false, vcs_met: false, qualified: false,
+          pv_gap: roundedTarget,
           vcs_pv_needed: minVcsAtTarget,
-          any_pv_needed: Math.round((targetPv - minVcsAtTarget) * 100) / 100,
-          total_needed: Math.round(targetPv * 100) / 100,
+          vcs_pct_needed: 60.0,
+          any_pv_needed: Math.round(Math.max(0, targetPv - minVcsAtTarget) * 100) / 100,
+          total_needed: roundedTarget,
           is_close: false
         };
       }
@@ -745,18 +748,24 @@
       const qualified = pv_met && vcs_met;
 
       if (qualified) {
-        return { ppv, vcs_pv, vcs_pct, pv_met, vcs_met, qualified: true, vcs_pv_needed: 0, any_pv_needed: 0, total_needed: 0, is_close: false };
+        return {
+          ppv, vcs_pv, vcs_pct, pv_met, vcs_met, qualified: true,
+          pv_gap: 0, vcs_pv_needed: 0, vcs_pct_needed: 0, any_pv_needed: 0, total_needed: 0, is_close: false
+        };
       }
 
-      const minVcsRatio = Math.max(0, 1.5 * ppv - 2.5 * vcs_pv);
-      const minVcsTarget = Math.max(0, 0.60 * targetPv - vcs_pv);
-      const vcs_pv_needed = Math.round(Math.max(minVcsRatio, minVcsTarget) * 100) / 100;
-      const any_pv_needed = Math.round(Math.max(0, targetPv - (ppv + vcs_pv_needed)) * 100) / 100;
-      const total_needed = Math.round((vcs_pv_needed + any_pv_needed) * 100) / 100;
-      const pvGap = Math.max(0, targetPv - ppv);
-      const is_close = (pv_met && !vcs_met) || (ppv > 0 && pvGap <= 75) || (ppv > 0 && ppv >= 0.75 * targetPv);
+      const pv_gap = Math.round(Math.max(0, targetPv - ppv) * 100) / 100;
+      const vcsBase = Math.max(ppv, targetPv);
+      const vcs_pv_needed = Math.round(Math.max(0, 0.60 * vcsBase - vcs_pv) * 100) / 100;
+      const vcs_pct_needed = Math.round(Math.max(0, 60 - (ppv > 0 ? vcs_pct : 0)) * 10) / 10;
+      const any_pv_needed = Math.round(Math.max(0, pv_gap - vcs_pv_needed) * 100) / 100;
+      const total_needed = pv_gap;
+      const is_close = (pv_met && !vcs_met) || (ppv > 0 && pv_gap <= 75) || (ppv > 0 && ppv >= 0.75 * targetPv);
 
-      return { ppv, vcs_pv, vcs_pct, pv_met, vcs_met, qualified: false, vcs_pv_needed, any_pv_needed, total_needed, is_close };
+      return {
+        ppv, vcs_pv, vcs_pct, pv_met, vcs_met, qualified: false,
+        pv_gap, vcs_pv_needed, vcs_pct_needed, any_pv_needed, total_needed, is_close
+      };
     }
 
     function computeOrgSet(loadedCodes, rootIds) {
@@ -919,7 +928,7 @@
         const rank = r => r.wins >= 3 ? 0 : r.focus.qualified ? 1 : r.focus.is_close ? 2 : r.focus.ppv > 0 ? 3 : r.rawAvg > 0 ? 4 : 5;
         const ra = rank(a), rb = rank(b);
         if (ra !== rb) return ra - rb;
-        if (a.focus.ppv > 0 || b.focus.ppv > 0) return a.focus.total_needed - b.focus.total_needed || b.focus.ppv - a.focus.ppv;
+        if (a.focus.ppv > 0 || b.focus.ppv > 0) return a.focus.pv_gap - b.focus.pv_gap || a.focus.vcs_pv_needed - b.focus.vcs_pv_needed || b.focus.ppv - a.focus.ppv;
         return b.rawAvg - a.rawAvg || a.name.localeCompare(b.name);
       });
 
@@ -1137,7 +1146,7 @@
         if (staleProgress.length) notes.push(`<strong>In-progress report for completed month(s):</strong> ${staleProgress.join(', ')} created on or before month-end (marked Progress until a post-month-end summary is added).`);
         if (!focusLoaded) notes.push(`<strong>${fMeta.label} not uploaded yet:</strong> Upload your ${fMeta.short} progress CSV (e.g. as of the 29th) to calculate live gaps.`);
         if (computed.focusVcsCoverage?.looksPending) {
-          notes.push(`<strong>${fMeta.label} CSV may have incomplete VCS data (${computed.focusVcsCoverage.pct.toFixed(1)}% org-wide VCS):</strong> Early-month Amway exports often show 0% VCS before customer volume finishes posting, which inflates the 60% VCS requirement (1.5&times; non-VCS PV). Export a fresh ${fMeta.short} CSV from Amway once VCS updates.`);
+          notes.push(`<strong>${fMeta.label} CSV may have incomplete VCS data (${computed.focusVcsCoverage.pct.toFixed(1)}% org-wide VCS):</strong> Early-month Amway exports often show 0% VCS before customer volume finishes posting, so VCS conversion figures may look high until Amway updates VCS. Export a fresh ${fMeta.short} CSV from Amway once VCS updates.`);
         }
       }
       if (notes.length) {
@@ -1305,17 +1314,14 @@
             needHtml = `<div><span class="text-[var(--error)] font-semibold">Missed (-${fmt(gap)} PV short)</span> <span class="text-[var(--muted-foreground)]">(${fmt(f.ppv)} / ${fmt(r.targetPv)} PV)</span></div>`;
           }
         } else if (f.pv_met && !f.vcs_met) {
-          needHtml = `<div><span class="text-[var(--link)] font-semibold">PV Met • VCS Short:</span> Add <strong class="font-mono">+${fmt(f.vcs_pv_needed)} VCS PV</strong></div>`;
+          needHtml = `<div><span class="text-[var(--link)] font-semibold">PV Met &bull; VCS Short</span></div><div class="text-[11px] text-[var(--muted-foreground)]">Convert <strong class="font-mono text-[var(--foreground)]">${fmt(f.vcs_pv_needed)} PV</strong> to VCS${f.vcs_pct_needed > 0 ? ` (+${f.vcs_pct_needed.toFixed(0)}% VCS)` : ''}</div>`;
         } else {
-          const pvGap = Math.round(Math.max(0, r.targetPv - f.ppv) * 100) / 100;
-          if (pvGap > 0 && f.vcs_pv_needed > pvGap + 0.01) {
-            needHtml = `<div>PV gap: <strong class="font-mono">+${fmt(pvGap)} PV</strong> &bull; VCS needed: <strong class="font-mono">+${fmt(f.vcs_pv_needed)} VCS PV</strong> <span class="text-[var(--muted-foreground)]">(to lift ${f.vcs_pct.toFixed(0)}% &rarr; 60% VCS)</span></div>`;
-          } else {
-            const parts = [];
-            if (f.vcs_pv_needed > 0) parts.push(`<strong>${fmt(f.vcs_pv_needed)} VCS PV</strong>`);
-            if (f.any_pv_needed > 0) parts.push(`${fmt(f.any_pv_needed)} any PV`);
-            needHtml = `<div>Needs <strong class="font-mono">+${fmt(f.total_needed)} PV</strong> <span class="text-[var(--muted-foreground)]">(${parts.join(' + ')})</span></div>`;
-          }
+          needHtml = `<div>Needs <strong class="font-mono">+${fmt(f.pv_gap)} PV</strong></div>` +
+            (f.vcs_pv_needed > 0
+              ? (f.ppv > 0
+                ? `<div class="text-[11px] text-[var(--muted-foreground)]">VCS: convert <span class="font-mono">${fmt(f.vcs_pv_needed)} PV</span>${f.vcs_pct_needed > 0 ? ` (+${f.vcs_pct_needed.toFixed(0)}% VCS)` : ' for 60% at target'}</div>`
+                : `<div class="text-[11px] text-[var(--muted-foreground)]">Incl. <span class="font-mono">${fmt(f.vcs_pv_needed)}</span> VCS PV (60% VCS)</div>`)
+              : `<div class="text-[11px] text-[var(--success)]">VCS volume met</div>`);
         }
 
         const pips = QUAL_CODES.map(qc => {
@@ -1461,7 +1467,7 @@
 
     function exportReportCsv() {
       const fShort = MONTH_META[computed.focus].short;
-      const headers = ['IBO Number','Name','Frontline Leg','Entry Date','Rule Tier','Aug PV','Sep Raw PV','Sep Uplift Deducted','Sep Adj PV','Oct PV','3-Mo Avg','Effective Baseline','Target PV',`${fShort} PPV`,`${fShort} VCS PV`,`${fShort} VCS %`,`${fShort} Qualified`,`${fShort} VCS PV Needed`,`${fShort} Any PV Needed`,`${fShort} Total PV Needed`,'Months Qualified (of 4)'];
+      const headers = ['IBO Number','Name','Frontline Leg','Entry Date','Rule Tier','Aug PV','Sep Raw PV','Sep Uplift Deducted','Sep Adj PV','Oct PV','3-Mo Avg','Effective Baseline','Target PV',`${fShort} PPV`,`${fShort} VCS PV`,`${fShort} VCS %`,`${fShort} Qualified`,`${fShort} PV Gap to Target`,`${fShort} PV to Convert to VCS`,`${fShort} VCS % Needed`,'Months Qualified (of 4)'];
       const matchTeam = r => !selectedTeamIbo || (r.uplineIbos || []).includes(selectedTeamIbo);
       const rows = [...computed.ibos, ...computed.coreRun].filter(matchTeam).map(r => [
         r.ibo, r.name, r.leg, r.dt, r.category,
@@ -1469,7 +1475,7 @@
         r.rawAvg.toFixed(2), r.effectiveBase.toFixed(2), r.targetPv.toFixed(2),
         r.focus.ppv.toFixed(2), r.focus.vcs_pv.toFixed(2), r.focus.vcs_pct.toFixed(1) + '%',
         r.focus.qualified ? 'YES' : 'NO',
-        r.focus.vcs_pv_needed.toFixed(2), r.focus.any_pv_needed.toFixed(2), r.focus.total_needed.toFixed(2),
+        r.focus.pv_gap.toFixed(2), r.focus.vcs_pv_needed.toFixed(2), (r.focus.vcs_pct_needed ?? 0).toFixed(1) + '%',
         r.wins
       ]);
       const leader = getSelectedTeamLeader();

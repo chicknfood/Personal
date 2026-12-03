@@ -495,29 +495,23 @@ function renderMainTable() {
             </div>`;
         }
       } else if (f.pv_met && !f.vcs_met) {
+        const pctTxt = f.vcs_pct_needed > 0 ? ` (+${f.vcs_pct_needed.toFixed(0)}% VCS)` : '';
         needHtml = `
           <div class="action-note">
             <span class="badge badge-blue">PV Met • VCS Short</span>
-            <div style="margin-top:0.22rem;">Add <strong>+${fmtPv(f.vcs_pv_needed)} VCS PV</strong> to reach 60%</div>
-          </div>`;
-      } else if (f.pv_gap > 0 && f.vcs_pv_needed > f.pv_gap + 0.01) {
-        needHtml = `
-          <div class="action-note">
-            <div>PV gap: <strong>+${fmtPv(f.pv_gap)} PV</strong></div>
-            <div class="ibo-sub">Needs <strong>+${fmtPv(f.vcs_pv_needed)} VCS PV</strong> to lift ${f.vcs_pct.toFixed(0)}% &rarr; 60% VCS</div>
+            <div style="margin-top:0.22rem;">Convert <strong>${fmtPv(f.vcs_pv_needed)} PV</strong> to VCS${pctTxt}</div>
           </div>`;
       } else {
-        const parts = [];
-        if (f.vcs_pv_needed > 0) {
-          parts.push(`<strong>${fmtPv(f.vcs_pv_needed)} VCS PV</strong>`);
-        }
-        if (f.any_pv_needed > 0) {
-          parts.push(`${fmtPv(f.any_pv_needed)} any PV`);
-        }
+        const vcsLine =
+          f.vcs_pv_needed > 0
+            ? f.ppv > 0
+              ? `VCS: convert <strong>${fmtPv(f.vcs_pv_needed)} PV</strong>${f.vcs_pct_needed > 0 ? ` (+${f.vcs_pct_needed.toFixed(0)}% VCS)` : ' for 60% at target'}`
+              : `Incl. <strong>${fmtPv(f.vcs_pv_needed)} VCS PV</strong> (60% VCS)`
+            : `VCS volume met`;
         needHtml = `
           <div class="action-note">
-            <div>Needs <strong>+${fmtPv(f.total_orders_needed_pv)} PV</strong> total</div>
-            <div class="ibo-sub">(${parts.join(' + ')})</div>
+            <div>Needs <strong>+${fmtPv(f.pv_gap)} PV</strong></div>
+            <div class="ibo-sub">${vcsLine}</div>
           </div>`;
       }
 

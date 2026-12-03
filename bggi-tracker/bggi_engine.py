@@ -532,6 +532,7 @@ def evaluate_month_performance(
             "qualified": False,
             "pv_gap": round(target_pv, 2),
             "vcs_pv_needed": min_vcs_for_target,
+            "vcs_pct_needed": 60.0,
             "any_pv_needed": round(max(0.0, target_pv - min_vcs_for_target), 2),
             "total_orders_needed_pv": round(target_pv, 2),
             "is_close": False,
@@ -551,52 +552,40 @@ def evaluate_month_performance(
 
     pv_gap = round(max(0.0, target_pv - ppv), 2)
 
-    # Smart actionable math:
-    # Suppose an IBO adds `v` Customer (VCS) PV and `o` non-VCS PV.
-    # Final PPV = ppv + v + o >= target_pv
-    # Final VCS = vcs_pv + v >= 0.60 * (ppv + v + o)
-    # To minimize total additional PV added:
-    #   Case A: Reaching `target_pv` (adding pv_gap total PV) is enough IF `vcs_pv + pv_gap >= 0.60 * target_pv`.
-    #           Specifically, at `target_pv`, required VCS PV is `0.60 * target_pv`.
-    #           Minimum new VCS PV needed to hit 60% at `target_pv` is `max(0, 0.60 * target_pv - vcs_pv)`.
-    #   Case B: Current non-VCS PV (`ppv - vcs_pv`) is already > 40% of `target_pv` (or PPV is already >= target_pv
-    #           with low VCS %). Even if 100% of new orders are VCS, we need:
-    #           `(vcs_pv + v) / (ppv + v) >= 0.60`  =>  `0.40 * v >= 0.60 * ppv - vcs_pv`
-    #           => `v >= 1.5 * ppv - 2.5 * vcs_pv`.
+    # Personal PV can be converted into VCS over the month as inventory is sold to customers.
+    # Measure the PV equivalent needed to reach 60% of max(ppv, target_pv) plus remaining VCS %.
     if qualified:
         vcs_pv_needed = 0.0
+        vcs_pct_needed = 0.0
         any_pv_needed = 0.0
         total_needed = 0.0
         action_summary = "Qualified for month"
         status_tag = "qualified"
     else:
-        min_vcs_for_ratio = max(0.0, 1.5 * ppv - 2.5 * vcs_pv)
-        min_vcs_at_target = max(0.0, 0.60 * target_pv - vcs_pv)
-        vcs_pv_needed = round(max(min_vcs_for_ratio, min_vcs_at_target), 2)
-        # After adding `vcs_pv_needed` of VCS PV, new PPV is `ppv + vcs_pv_needed`.
-        # Any remaining gap to `target_pv` can be either VCS or Personal PV:
-        remaining_any = max(0.0, target_pv - (ppv + vcs_pv_needed))
-        any_pv_needed = round(remaining_any, 2)
-        total_needed = round(vcs_pv_needed + any_pv_needed, 2)
+        vcs_base = max(ppv, target_pv)
+        vcs_pv_needed = round(max(0.0, 0.60 * vcs_base - vcs_pv), 2)
+        vcs_pct_needed = round(max(0.0, 60.0 - (vcs_pct if ppv > 0 else 0.0)), 1)
+        any_pv_needed = round(max(0.0, pv_gap - vcs_pv_needed), 2)
+        total_needed = pv_gap
 
         if pv_met and not vcs_met:
             status_tag = "vcs_short"
+            pct_note = f" (+{vcs_pct_needed:.0f}% VCS)" if vcs_pct_needed > 0 else ""
             action_summary = (
-                f"PV met ({ppv:.1f})! Needs +{vcs_pv_needed:.2f} VCS PV to reach 60% VCS "
-                f"(currently {vcs_pct:.0f}%)"
-            )
-        elif vcs_pv_needed > 0 and any_pv_needed > 0:
-            status_tag = "pv_and_vcs_gap"
-            action_summary = (
-                f"Needs +{total_needed:.2f} PV total "
-                f"(at least {vcs_pv_needed:.2f} VCS PV + {any_pv_needed:.2f} any PV)"
+                f"PV met ({ppv:.1f})! Convert {vcs_pv_needed:.2f} PV to VCS{pct_note}"
             )
         elif vcs_pv_needed > 0:
-            status_tag = "vcs_only_gap"
-            action_summary = f"Needs +{vcs_pv_needed:.2f} Customer (VCS) PV"
+            status_tag = "pv_and_vcs_gap"
+            if ppv > 0:
+                pct_note = f" (+{vcs_pct_needed:.0f}% VCS)" if vcs_pct_needed > 0 else " for 60% at target"
+                action_summary = (
+                    f"Needs +{pv_gap:.2f} PV | VCS: convert {vcs_pv_needed:.2f} PV{pct_note}"
+                )
+            else:
+                action_summary = f"Needs +{pv_gap:.2f} PV (incl. {vcs_pv_needed:.2f} VCS PV)"
         else:
             status_tag = "pv_only_gap"
-            action_summary = f"VCS strong ({vcs_pct:.0f}%) — needs +{any_pv_needed:.2f} PV (any type)"
+            action_summary = f"VCS volume met ({vcs_pct:.0f}%) — needs +{pv_gap:.2f} PV"
 
     # Who counts as "Close"?
     # 1) PV already met, just short on VCS %
@@ -618,6 +607,7 @@ def evaluate_month_performance(
         "qualified": qualified,
         "pv_gap": pv_gap,
         "vcs_pv_needed": vcs_pv_needed,
+        "vcs_pct_needed": vcs_pct_needed,
         "any_pv_needed": any_pv_needed,
         "total_orders_needed_pv": total_needed,
         "is_close": is_close,
@@ -924,7 +914,7 @@ def compute_bggi_dashboard() -> Dict[str, Any]:
         key=lambda r: (
             status_priority.get(r["campaign_status"], 9),
             0 if r["focus"]["ppv"] > 0 else (1 if r["raw_3mo_avg"] > 0 else 2),
-            r["focus"]["total_orders_needed_pv"] if r["focus"]["ppv"] > 0 else -r["raw_3mo_avg"],
+            (r["focus"]["pv_gap"], r["focus"]["vcs_pv_needed"]) if r["focus"]["ppv"] > 0 else (-r["raw_3mo_avg"], 0.0),
             -r["focus"]["ppv"],
             r["name"],
         )

@@ -1,0 +1,13 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+
+# Keep private Amway LOS CSVs, local config, and generated data-seeded HTML out of GitHub
+bggi-tracker/.venv/
+bggi-tracker/__pycache__/
+bggi-tracker/*.pyc
+bggi-tracker/data/*.csv
+bggi-tracker/data/config.json
+bggi-tracker/BGGI_Qualification_Tracker_Standalone.html
+bggi-tracker/*.zip

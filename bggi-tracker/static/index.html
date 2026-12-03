@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BGGI Qualification Tracker — Eric &amp; Maria Zuniga</title>
+  <meta name="description" content="Baker Organization Growth Incentive (BGGI) Nov 2026 – Feb 2027 baseline, uplift, and qualification tracker." />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-emblem">BGGI</div>
+        <div class="brand-titles">
+          <h1>Baker Organization Growth Incentive Tracker</h1>
+          <p class="brand-subtitle">
+            Platinumship: Eric &amp; Maria Zuniga &bull; Nov 2026 – Feb 2027 (Qualify 3 of 4 Months &bull; 60%+ VCS)
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions no-print">
+        <button id="btnOpenUpload" class="btn btn-gold" onclick="document.getElementById('multiFileInput').click()">
+          + Upload Amway CSV(s)
+        </button>
+        <input id="multiFileInput" type="file" accept=".csv" multiple style="display:none" onchange="handleBatchUpload(this.files)" />
+
+        <button id="btnMatchDriveFolder" class="btn btn-ghost-dark" onclick="openDrivePicker()">
+          Match Drive Folder
+        </button>
+        <button id="btnSyncDrive" class="btn btn-ghost-dark" onclick="syncFromDrive()">
+          Sync Google Drive
+        </button>
+        <button id="btnOpenUplift" class="btn btn-ghost-dark" onclick="openModal('upliftModal')">
+          Sept Uplift (<span id="hdrUpliftCount">0</span>)
+        </button>
+        <button id="btnOpenRules" class="btn btn-ghost-dark" onclick="openModal('rulesModal')">
+          Rules &amp; Flyer
+        </button>
+        <a id="btnExportCsv" class="btn btn-ghost-dark" href="/api/export.csv">
+          Export CSV
+        </a>
+        <a id="btnDownloadZip" class="btn btn-ghost-dark" href="/download/bggi-tracker.zip" title="Download portable ZIP for Zuniga Legacy New">
+          Download Project ZIP
+        </a>
+        <button id="btnPrint" class="btn btn-ghost-dark" onclick="window.print()">
+          Print / PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Data Sources & Bonus Periods Strip -->
+    <section class="section-card no-print" aria-labelledby="sourcesHeading">
+      <div class="section-head">
+        <div>
+          <h2 id="sourcesHeading" class="section-title">Monthly Amway CSV Data Pipeline</h2>
+          <p class="section-desc">
+            Drop or upload Amway LOS CSV exports for <strong>Aug, Sep, Oct</strong> (3-month baseline) and <strong>Nov – Feb</strong> (in-progress or month-end summary). Click any qualifying month to inspect its live progress.
+          </p>
+        </div>
+        <div style="display:flex; align-items:center; gap:0.75rem 1rem; font-size:0.8rem; flex-wrap:wrap;">
+          <span id="driveSyncStatus" style="color:var(--text-muted);"></span>
+          <label style="display:inline-flex; align-items:center; gap:0.4rem; cursor:pointer;">
+            <input type="checkbox" id="chkExcludeGarcia" onchange="toggleOrgExclusion('exclude_enabled', this.checked)" checked />
+            <span>Exclude Garcia Org (<span class="mono">6464701</span> &bull; <span id="excludedCountLabel">0</span> IBOs)</span>
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:0.4rem; cursor:pointer;">
+            <input type="checkbox" id="chkExcludeJohnJenny" onchange="toggleOrgExclusion('exclude_john_jenny', this.checked)" />
+            <span>Exclude John &amp; Jenny's Org (<span class="mono">8156397</span> &bull; <span id="excludedJohnJennyCountLabel">0</span> IBOs)</span>
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:0.4rem; cursor:pointer;">
+            <input type="checkbox" id="chkExcludeAbdiel" onchange="toggleOrgExclusion('exclude_abdiel', this.checked)" />
+            <span>Exclude Abdiel's Org (<span class="mono">6555568</span> &bull; <span id="excludedAbdielCountLabel">0</span> IBOs)</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="periodGrid" class="period-grid"></div>
+    </section>
+
+    <!-- Baseline Warning Banner (shown if Sep or Oct or Nov missing) -->
+    <div id="statusBanner" class="banner-notice no-print" style="display:none;"></div>
+
+    <!-- KPI Summary Strip -->
+    <section class="kpi-strip" aria-label="Qualification Summary">
+      <div class="kpi-box" onclick="setTab('qualified')">
+        <div class="kpi-label"><span class="focus-month-lbl">Nov</span> On Track / Qualified</div>
+        <div id="kpiQualified" class="kpi-val val-green">0</div>
+        <div id="kpiQualifiedSub" class="kpi-sub">Met Target PV &amp; 60%+ VCS</div>
+      </div>
+
+      <div class="kpi-box" onclick="setTab('close')">
+        <div class="kpi-label">Close &bull; Needs Push</div>
+        <div id="kpiClose" class="kpi-val val-amber">0</div>
+        <div id="kpiCloseSub" class="kpi-sub">Within 75 PV or VCS-only gap</div>
+      </div>
+
+      <div class="kpi-box" onclick="setTab('vcs_short')">
+        <div class="kpi-label">PV Met &bull; Short on 60% VCS</div>
+        <div id="kpiVcsShort" class="kpi-val val-blue">0</div>
+        <div class="kpi-sub">Needs customer volume only</div>
+      </div>
+
+      <div class="kpi-box" onclick="setTab('oct_new')">
+        <div class="kpi-label">Oct New IBOs (150 PV Rule)</div>
+        <div id="kpiOctNew" class="kpi-val">0</div>
+        <div id="kpiCoreSub" class="kpi-sub">0 Post-Nov 1 Core Run</div>
+      </div>
+
+      <div class="kpi-box" onclick="setTab('all')">
+        <div class="kpi-label">3-of-4 BGGI Winners</div>
+        <div id="kpiWinners" class="kpi-val val-gold">0</div>
+        <div id="kpiTotalTracked" class="kpi-sub">Across 0 tracked IBOs</div>
+      </div>
+    </section>
+
+    <!-- Main Qualification Table -->
+    <section class="section-card" aria-labelledby="trackerHeading">
+      <div class="section-head">
+        <div>
+          <h2 id="trackerHeading" class="section-title">
+            <span id="tableFocusHeading">November 2026</span> Qualification &amp; Action Plan
+            <span id="tableModeBadge" class="badge badge-amber">In-Progress</span>
+            <span id="activeTeamChip" class="active-team-chip" style="display:none;"></span>
+          </h2>
+          <p id="tableSubDesc" class="section-desc">
+            Baseline = Avg(Aug, Sep minus 74.84 uplift if listed, Oct) with a 150 PV minimum floor. Target = Baseline + 100 PV (or 150 PV for Oct registrants) at 60%+ VCS.
+          </p>
+        </div>
+      </div>
+
+      <div class="toolbar no-print">
+        <div class="seg-tabs" role="tablist">
+          <button class="seg-btn active" data-tab="actionable" onclick="setTab('actionable')">Active &amp; Contenders</button>
+          <button class="seg-btn" data-tab="qualified" onclick="setTab('qualified')">On Track / Qualified</button>
+          <button class="seg-btn" data-tab="close" onclick="setTab('close')">Close to Qualifying</button>
+          <button class="seg-btn" data-tab="vcs_short" onclick="setTab('vcs_short')">Short on VCS %</button>
+          <button class="seg-btn" data-tab="oct_new" onclick="setTab('oct_new')">Oct New IBOs</button>
+          <button class="seg-btn" data-tab="all" onclick="setTab('all')">All Tracked IBOs</button>
+          <button class="seg-btn" data-tab="core_run" onclick="setTab('core_run')">Post-Nov 1 (Core Run)</button>
+        </div>
+
+        <div class="search-controls">
+          <select id="legFilter" class="select-field" onchange="selectTeamFilter(this.value)">
+            <option value="">All Teams (Entire Org)</option>
+          </select>
+          <input
+            id="searchInput"
+            type="search"
+            class="input-field"
+            placeholder="Search name or IBO #..."
+            oninput="renderMainTable()"
+          />
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="bggi-table">
+          <thead>
+            <tr>
+              <th>IBO / Leg</th>
+              <th>Rule Tier</th>
+              <th id="thPeriod202608" class="num">Aug</th>
+              <th id="thPeriod202609" class="num">Sep (Adj)</th>
+              <th id="thPeriod202610" class="num">Oct</th>
+              <th class="num">Baseline</th>
+              <th class="num">Target PV</th>
+              <th id="thPeriodFocusPpv" class="num"><span class="focus-month-lbl">Nov</span> PPV</th>
+              <th id="thPeriodFocusVcs" class="num"><span class="focus-month-lbl">Nov</span> VCS</th>
+              <th>What They Need (<span class="focus-month-lbl">Nov</span>)</th>
+              <th class="center">Nov–Feb (3/4)</th>
+            </tr>
+          </thead>
+          <tbody id="trackerTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Single-Period Upload Hidden Input -->
+  <input id="singleSlotInput" type="file" accept=".csv" style="display:none" onchange="handleSlotFileSelected(this)" />
+
+  <!-- September ~74.84 PV Uplift Modal (Read-Only from Backend CSV) -->
+  <div id="upliftModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('upliftModal')">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3>September Uplift Adjustment (-74.84 PV)</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('upliftModal')">Close</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--text-secondary); margin-top:0;">
+        Loaded automatically from <span class="mono">Customer Leads Volume Allocation - September 2026.csv</span> in the backend (fixed list). Everyone else defaults to <strong>0 PV</strong> deducted; <strong>74.84 PV</strong> is subtracted from each listed recipient's September PPV (floored at 0) so it does not inflate their 3-month baseline.
+      </p>
+
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:0.84rem;">September Uplift Recipients (<span id="modalUpliftCount">0</span>)</strong>
+      </div>
+      <div id="upliftListContainer" class="uplift-list"></div>
+    </div>
+  </div>
+
+  <!-- BGGI Rules & Flyer Reference Modal -->
+  <div id="rulesModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('rulesModal')">
+    <div class="modal-panel" style="max-width:760px;">
+      <div class="modal-header">
+        <h3>BGGI Official Rules &amp; Calculation Logic</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('rulesModal')">Close</button>
+      </div>
+      <div style="display:grid; grid-template-columns: 1.1fr 0.9fr; gap:1.25rem; align-items:start;">
+        <div style="font-size:0.85rem; line-height:1.55;">
+          <h4 style="margin:0 0 0.4rem;">1. All IBOs (Registered before Oct 1, 2026)</h4>
+          <ul style="margin:0 0 0.9rem; padding-left:1.2rem;">
+            <li><strong>3-Month Avg:</strong> <code>(Aug PV + Adjusted Sep PV + Oct PV) / 3</code></li>
+            <li><strong>Sept Uplift Adjustment:</strong> Default <code>0 PV</code>; subtracts <code>74.84 PV</code> in September for listed recipients.</li>
+            <li><strong>Minimum Baseline Floor:</strong> <code>150 PV</code> (if 3-month average is below 150 PV, baseline is set to 150 PV).</li>
+            <li><strong>Monthly Qualifying Target:</strong> <code>Baseline + 100 PV</code> (minimum <code>250 PV</code>) with <strong>60%+ VCS</strong> in <strong>3 of the 4 months</strong> (Nov, Dec, Jan, Feb).</li>
+          </ul>
+
+          <h4 style="margin:0 0 0.4rem;">2. New IBOs Registered in October 2026</h4>
+          <ul style="margin:0 0 0.9rem; padding-left:1.2rem;">
+            <li>Must achieve at least <strong>150 PV</strong> with <strong>60%+ VCS</strong> in <strong>3 of the 4 months</strong>.</li>
+          </ul>
+
+          <h4 style="margin:0 0 0.4rem;">3. New IBOs Registered on/after Nov 1, 2026</h4>
+          <ul style="margin:0; padding-left:1.2rem;">
+            <li>Tracked separately under the <strong>Post-Nov 1 (Core Run)</strong> tab for Platinum's Core Run / local incentive.</li>
+          </ul>
+        </div>
+        <div>
+          <img src="/flyer.png" alt="BGGI Official Flyer" style="width:100%; border-radius:8px; border:1px solid var(--border-light);" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Drive Folder Picker Modal -->
+  <div id="drivePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('drivePickerModal')">
+    <div class="modal-panel" style="max-width:720px;">
+      <div class="modal-header">
+        <h3>Select Google Drive Data Folder</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('drivePickerModal')">Close</button>
+      </div>
+      <p style="font-size:0.83rem; color:var(--text-secondary); margin-top:0;">
+        Browse your Google Drive folders, search by folder name, or paste a Google Drive folder link/ID to match monthly Amway CSVs automatically.
+      </p>
+
+      <div class="drive-nav-bar">
+        <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="loadDriveFolder('root', 'My Drive', '')">My Drive</button>
+          <button class="btn btn-outline btn-sm" onclick="driveGoSaved()">Saved Folder</button>
+          <button id="btnDriveUp" class="btn btn-outline btn-sm" onclick="driveGoUp()">Up</button>
+          <span id="driveBreadcrumb" class="mono" style="font-size:0.8rem; font-weight:600; color:var(--text-primary); margin-left:0.25rem;">Loading...</span>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.55rem; margin:0.7rem 0;">
+        <div style="display:flex; gap:0.4rem;">
+          <input id="driveSearchInput" type="text" class="input-field" style="min-width:0; flex:1;" placeholder="Search Drive folders..." onkeydown="if(event.key==='Enter')driveSearchFolders()" />
+          <button class="btn btn-outline btn-sm" onclick="driveSearchFolders()">Search</button>
+        </div>
+        <div style="display:flex; gap:0.4rem;">
+          <input id="driveUrlInput" type="text" class="input-field mono" style="min-width:0; flex:1;" placeholder="Paste Drive folder URL or ID..." onkeydown="if(event.key==='Enter')driveOpenByUrl()" />
+          <button class="btn btn-outline btn-sm" onclick="driveOpenByUrl()">Open</button>
+        </div>
+      </div>
+
+      <div id="driveAuthBox" class="drive-auth-box" style="display:none;">
+        <div id="driveAuthMsg" style="font-size:0.83rem;"></div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.55rem;">
+          <button id="btnStartDriveAuth" class="btn btn-primary btn-sm" onclick="startDriveAuth()">Sign in with Google Drive</button>
+          <button class="btn btn-outline btn-sm" onclick="loadDriveFolder(drivePickerState.currentId, drivePickerState.currentName, '')">Refresh Folders</button>
+        </div>
+      </div>
+
+      <div id="driveCsvPreview" class="drive-preview-box"></div>
+      <div id="driveFolderList" class="drive-folder-list"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-top:0.85rem; padding-top:0.75rem; border-top:1px solid var(--border-light);">
+        <div id="driveSelectedHint" style="font-size:0.78rem; color:var(--text-secondary);"></div>
+        <button id="btnSelectDriveFolder" class="btn btn-primary" onclick="confirmSelectDriveFolder()">Select &amp; Match This Folder</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BGGI Qualification Tracker — Eric &amp; Maria Zuniga</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    
+    :root {
+      --background: #f4f6fa;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --sidebar: #f8fafc;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --muted-foreground: #64748b;
+      --primary: #1e293b;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #0f172a;
+      --link: #2563eb;
+      --success: #15803d;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      table { font-size: 11px !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-full p-3 sm:p-5">
+  <div class="max-w-[1440px] mx-auto space-y-4">
+    <!-- Header Card -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-extrabold text-sm flex items-center justify-center shrink-0">
+          BGGI
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Baker Organization Growth Incentive Tracker</h1>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Platinumship: Eric &amp; Maria Zuniga &bull; Nov 2026 – Feb 2027 (Qualify 3 of 4 Months &bull; 60%+ VCS)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <a href="./index.html" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-semibold hover:opacity-90">
+          &larr; App Launcher
+        </a>
+        <button onclick="document.getElementById('batchCsvInput').click()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+          + Upload Amway CSV(s)
+        </button>
+        <input id="batchCsvInput" type="file" accept=".csv" multiple class="hidden" onchange="handleFilesSelected(this.files, '')" />
+        <button onclick="openDrivePicker()" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-semibold hover:opacity-90 cursor-pointer" title="Connect to Google Drive to browse and select a Data folder">
+          Match Data Folder
+        </button>
+        <input id="folderCsvInput" type="file" webkitdirectory directory multiple class="hidden" onchange="handleFilesSelected(this.files, '', true)" />
+
+        <button onclick="toggleModal('upliftModal', true)" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+          Sept Uplift -74.84 (<span id="hdrUpliftCount">0</span>)
+        </button>
+        <button onclick="toggleModal('rulesModal', true)" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+          Rules Summary
+        </button>
+        <button onclick="exportReportCsv()" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+          Export CSV
+        </button>
+        <button onclick="downloadSelfHtml()" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-semibold hover:opacity-90 cursor-pointer" title="Save standalone HTML app to your computer / Zuniga Legacy New folder">
+          Save Local App (.html)
+        </button>
+        <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+          Print / PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- Monthly Data Pipeline Slots -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold">Monthly Amway LOS CSV Pipeline</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Drop or upload CSVs for <strong>Aug, Sep, Oct</strong> (baseline) and <strong>Nov – Feb</strong> (progress or final). Click any qualifying month to inspect it.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkExcludeGarcia" type="checkbox" checked onchange="setExcludeOrg('excludeGarcia', this.checked)" class="accent-[var(--primary)]" />
+            <span>Exclude Garcia Org (<code class="font-mono">6464701</code> &bull; <span id="excludedCountLbl">0</span> IBOs)</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkExcludeJohnJenny" type="checkbox" onchange="setExcludeOrg('excludeJohnJenny', this.checked)" class="accent-[var(--primary)]" />
+            <span>Exclude John &amp; Jenny's Org (<code class="font-mono">8156397</code> &bull; <span id="excludedJohnJennyCountLbl">0</span> IBOs)</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkExcludeAbdiel" type="checkbox" onchange="setExcludeOrg('excludeAbdiel', this.checked)" class="accent-[var(--primary)]" />
+            <span>Exclude Abdiel's Org (<code class="font-mono">6555568</code> &bull; <span id="excludedAbdielCountLbl">0</span> IBOs)</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="periodSlotsGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
+    </section>
+
+    <!-- Status Notice Banner -->
+    <div id="statusNotice" class="hidden rounded-xl border border-[var(--warning)] bg-[var(--card)] p-3 text-xs flex flex-wrap items-center justify-between gap-2 no-print"></div>
+
+    <!-- KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div onclick="setActiveTab('qualified')" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 cursor-pointer hover:border-[var(--primary)] transition">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]"><span class="focus-short-lbl">Nov</span> Qualified / On Track</div>
+        <div id="kpiQualified" class="text-2xl font-extrabold mt-1 text-[var(--success)] tabular-nums">0</div>
+        <div id="kpiQualifiedSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">Met Target PV &amp; 60%+ VCS</div>
+      </div>
+
+      <div onclick="setActiveTab('close')" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 cursor-pointer hover:border-[var(--primary)] transition">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Close &bull; Needs Push</div>
+        <div id="kpiClose" class="text-2xl font-extrabold mt-1 text-[var(--warning)] tabular-nums">0</div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Within 75 PV or VCS-only gap</div>
+      </div>
+
+      <div onclick="setActiveTab('vcs_short')" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 cursor-pointer hover:border-[var(--primary)] transition">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">PV Met &bull; Short on VCS</div>
+        <div id="kpiVcsShort" class="text-2xl font-extrabold mt-1 text-[var(--link)] tabular-nums">0</div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Needs Customer (VCS) PV only</div>
+      </div>
+
+      <div onclick="setActiveTab('oct_new')" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 cursor-pointer hover:border-[var(--primary)] transition">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Oct New IBOs (150 PV)</div>
+        <div id="kpiOctNew" class="text-2xl font-extrabold mt-1 tabular-nums">0</div>
+        <div id="kpiCoreSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">0 Post-Nov 1 Core Run</div>
+      </div>
+
+      <div onclick="setActiveTab('all')" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 cursor-pointer hover:border-[var(--primary)] transition col-span-2 lg:col-span-1">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">3-of-4 BGGI Winners</div>
+        <div id="kpiWinners" class="text-2xl font-extrabold mt-1 text-[var(--primary)] tabular-nums">0</div>
+        <div id="kpiTotalSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">Across 0 tracked IBOs</div>
+      </div>
+    </section>
+
+    <!-- Main Qualification & Action Table -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-sm sm:text-base font-bold"><span id="focusTitleLbl">November 2026</span> Qualification &amp; Action Plan</h2>
+          <span id="focusModePill" class="px-2 py-0.5 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--muted-foreground)]">Awaiting CSV</span>
+          <span id="activeTeamChip" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--link)]/15 text-[var(--link)] text-xs font-semibold"></span>
+        </div>
+      </div>
+
+      <!-- Filter Tabs & Search -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 no-print">
+        <div class="flex items-center gap-1 overflow-x-auto whitespace-nowrap pb-1">
+          <button data-tab="actionable" onclick="setActiveTab('actionable')" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Active &amp; Contenders</button>
+          <button data-tab="qualified" onclick="setActiveTab('qualified')" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Qualified / On Track</button>
+          <button data-tab="close" onclick="setActiveTab('close')" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Close to Qualifying</button>
+          <button data-tab="vcs_short" onclick="setActiveTab('vcs_short')" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Short on 60% VCS</button>
+          <button data-tab="oct_new" onclick="setActiveTab('oct_new')" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Oct New IBOs</button>
+          <button data-tab="all" onclick="setActiveTab('all')" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">All Tracked</button>
+          <button data-tab="core_run" onclick="setActiveTab('core_run')" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Post-Nov 1 (Core Run)</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="legFilterSelect" onchange="selectTeamFilter(this.value)" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+            <option value="">All Teams (Entire Org)</option>
+          </select>
+          <input id="searchBox" type="search" oninput="renderTable()" placeholder="Search name or IBO #..." class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs min-w-[190px]" />
+        </div>
+      </div>
+
+      <div class="w-full overflow-x-auto border border-[var(--border)] rounded-lg">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--border)] bg-[var(--sidebar)] text-[var(--muted-foreground)] uppercase tracking-wider">
+              <th class="py-2.5 px-3 font-semibold">IBO / Frontline Leg</th>
+              <th class="py-2.5 px-2.5 font-semibold">Rule Tier</th>
+              <th id="thPeriod202608" class="py-2.5 px-2.5 font-semibold text-right">Aug</th>
+              <th id="thPeriod202609" class="py-2.5 px-2.5 font-semibold text-right">Sep (Adj)</th>
+              <th id="thPeriod202610" class="py-2.5 px-2.5 font-semibold text-right">Oct</th>
+              <th class="py-2.5 px-2.5 font-semibold text-right">Baseline</th>
+              <th class="py-2.5 px-2.5 font-semibold text-right">Target PV</th>
+              <th id="thPeriodFocusPpv" class="py-2.5 px-2.5 font-semibold text-right"><span class="focus-short-lbl">Nov</span> PPV</th>
+              <th id="thPeriodFocusVcs" class="py-2.5 px-2.5 font-semibold text-right"><span class="focus-short-lbl">Nov</span> VCS</th>
+              <th class="py-2.5 px-3 font-semibold">What They Need (<span class="focus-short-lbl">Nov</span>)</th>
+              <th class="py-2.5 px-2.5 font-semibold text-center">Nov–Feb (3/4)</th>
+            </tr>
+          </thead>
+          <tbody id="mainTableBody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Hidden Slot Upload Input -->
+  <input id="slotCsvInput" type="file" accept=".csv" class="hidden" onchange="if(this.files.length) handleFilesSelected(this.files, pendingSlotCode)" />
+
+  <!-- September Uplift Modal (Read-Only from Backend CSV) -->
+  <div id="upliftModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onclick="if(event.target===this) toggleModal('upliftModal', false)">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-xl w-full max-h-[85vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+        <h3 class="text-sm font-bold">September Uplift Adjustment (-74.84 PV)</h3>
+        <button onclick="toggleModal('upliftModal', false)" class="px-2.5 py-1 rounded border border-[var(--border)] text-xs cursor-pointer">Close</button>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)]">
+        Pre-loaded from <code class="font-mono">Customer Leads Volume Allocation - September 2026.csv</code> (fixed list). Everyone else defaults to <strong>0 PV</strong> deducted; <strong>74.84 PV</strong> is subtracted from each listed recipient's September PPV (floored at 0) so it does not inflate their 3-month baseline.
+      </p>
+
+      <div class="flex items-center justify-between text-xs pt-1">
+        <strong>September Uplift Recipients (<span id="modalUpliftCount">0</span>)</strong>
+      </div>
+      <div id="upliftRowsContainer" class="space-y-1.5 max-h-72 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onclick="if(event.target===this) toggleModal('rulesModal', false)">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-lg w-full p-5 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+        <h3 class="text-sm font-bold">BGGI Rules &amp; Calculation Summary (Nov – Feb)</h3>
+        <button onclick="toggleModal('rulesModal', false)" class="px-2.5 py-1 rounded border border-[var(--border)] text-xs cursor-pointer">Close</button>
+      </div>
+      <div class="space-y-2.5 leading-relaxed">
+        <div>
+          <strong>1. All IBOs (Registered before Oct 1, 2026)</strong>
+          <ul class="list-disc pl-5 mt-1 space-y-1 text-[var(--muted-foreground)]">
+            <li><strong>Baseline:</strong> Average of <code class="font-mono">August + Adjusted September + October</code>.</li>
+            <li><strong>September Uplift:</strong> Defaults to <code class="font-mono">0 PV</code>; subtracts <code class="font-mono">74.84 PV</code> for listed recipients (floored at 0).</li>
+            <li><strong>Minimum Baseline Floor:</strong> <code class="font-mono">150 PV</code>.</li>
+            <li><strong>Monthly Qualifying Target:</strong> <code class="font-mono">Baseline + 100 PV</code> (minimum <code class="font-mono">250 PV</code>) with <strong>60%+ VCS</strong> in <strong>3 of the 4 months</strong> (Nov, Dec, Jan, Feb).</li>
+          </ul>
+        </div>
+        <div>
+          <strong>2. New IBOs Registered in October 2026</strong>
+          <p class="text-[var(--muted-foreground)] mt-0.5">Minimum of <strong>150 PV</strong> with <strong>60%+ VCS</strong> in <strong>3 of the 4 months</strong>.</p>
+        </div>
+        <div>
+          <strong>3. New IBOs Registered on/after Nov 1, 2026</strong>
+          <p class="text-[var(--muted-foreground)] mt-0.5">Shown under the <strong>Post-Nov 1 (Core Run)</strong> tab for Platinum's Core Run / local incentive.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Drive Folder Picker Modal -->
+  <div id="drivePickerModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onclick="if(event.target===this) toggleModal('drivePickerModal', false)">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-5 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+        <h3 class="text-sm font-bold">Select Google Drive Data Folder</h3>
+        <button onclick="toggleModal('drivePickerModal', false)" class="px-2.5 py-1 rounded border border-[var(--border)] text-xs cursor-pointer">Close</button>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)]">
+        Browse your Google Drive folders, search by folder name, or paste a Google Drive folder link/ID to match monthly Amway CSVs automatically.
+      </p>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="loadDriveFolder('root', 'My Drive', '')" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-semibold hover:bg-[var(--secondary)] cursor-pointer">My Drive</button>
+          <button onclick="driveGoSaved()" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-semibold hover:bg-[var(--secondary)] cursor-pointer">Saved Folder</button>
+          <button id="btnDriveUp" onclick="driveGoUp()" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-semibold hover:bg-[var(--secondary)] cursor-pointer disabled:opacity-40">Up</button>
+          <span id="driveBreadcrumb" class="font-mono font-semibold text-xs ml-1">Loading...</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div class="flex gap-1.5">
+          <input id="driveSearchInput" type="text" placeholder="Search Drive folders..." onkeydown="if(event.key==='Enter') driveSearchFolders()" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs" />
+          <button onclick="driveSearchFolders()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] font-semibold cursor-pointer">Search</button>
+        </div>
+        <div class="flex gap-1.5">
+          <input id="driveUrlInput" type="text" placeholder="Paste Drive folder URL or ID..." onkeydown="if(event.key==='Enter') driveOpenByUrl()" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-xs" />
+          <button onclick="driveOpenByUrl()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] font-semibold cursor-pointer">Open</button>
+        </div>
+      </div>
+
+      <div id="driveAuthBox" class="hidden p-3 rounded-lg border border-[var(--warning)] bg-[var(--warning)]/10 space-y-2">
+        <div id="driveAuthMsg" class="text-xs font-medium"></div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnStartDriveAuth" onclick="startDriveAuth()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">Sign in with Google Drive</button>
+          <button onclick="loadDriveFolder(drivePickerState.currentId, drivePickerState.currentName, '')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-semibold cursor-pointer">Refresh Folders</button>
+        </div>
+      </div>
+
+      <div id="driveOfflineBox" class="hidden p-3.5 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-2.5">
+        <div class="font-semibold">Load Data Directly in Your Browser (100% Private)</div>
+        <p class="text-[var(--muted-foreground)]">
+          Pick your synced Google Drive or local folder (e.g. <code class="font-mono">Amway Personal / Data</code>) or select multiple CSVs. All processing stays locally in your browser (<code class="font-mono">localStorage</code>) and is never uploaded to any server.
+        </p>
+        <div class="flex flex-wrap gap-2 pt-0.5">
+          <button onclick="toggleModal('drivePickerModal', false); document.getElementById('folderCsvInput').click()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">Choose Local / Google Drive Folder</button>
+          <button onclick="toggleModal('drivePickerModal', false); document.getElementById('batchCsvInput').click()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-semibold cursor-pointer">Select Multiple CSV Files</button>
+          <button onclick="loadDriveFolder(drivePickerState.currentId || SEED_DATA.driveFolderId || '', drivePickerState.currentName || SEED_DATA.driveFolderName || 'My Drive', '', true)" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-semibold cursor-pointer" title="Connect to optional local FastAPI Google Drive bridge (cd bggi-tracker && ./run.sh)">Try Local Drive Bridge (127.0.0.1:8000)</button>
+        </div>
+      </div>
+
+      <div id="driveCsvPreview" class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)]"></div>
+      <div id="driveFolderList" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+        <span id="driveSelectedHint" class="text-[11px] text-[var(--muted-foreground)]"></span>
+        <button id="btnSelectDriveFolder" onclick="confirmSelectDriveFolder()" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer disabled:opacity-40">
+          Select &amp; Match This Folder
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* __BGGI_SEED_START__ */
+    const SEED_DATA = {"periods":{},"periodMeta":{},"uplifts":[{"query":"7010370147","ibo":"7010370147","name":"","amount":74.84},{"query":"7026601531","ibo":"7026601531","name":"","amount":74.84},{"query":"7022003789","ibo":"7022003789","name":"","amount":74.84},{"query":"6561704","ibo":"6561704","name":"","amount":74.84},{"query":"7026161857","ibo":"7026161857","name":"","amount":74.84},{"query":"6555568","ibo":"6555568","name":"","amount":74.84},{"query":"7010948723","ibo":"7010948723","name":"","amount":74.84},{"query":"7011080359","ibo":"7011080359","name":"","amount":74.84},{"query":"8156397","ibo":"8156397","name":"","amount":74.84},{"query":"6681718","ibo":"6681718","name":"","amount":74.84},{"query":"7009830772","ibo":"7009830772","name":"","amount":74.84},{"query":"7025237804","ibo":"7025237804","name":"","amount":74.84}],"excludeGarcia":true,"excludeJohnJenny":false,"excludeAbdiel":false,"focusPeriod":"202611","driveFolderId":"","driveFolderName":"","syncedAt":""};
+    /* __BGGI_SEED_END__ */
+
+    const MONTH_META = {
+      '202608': { label: 'August 2026', short: 'Aug', role: 'baseline' },
+      '202609': { label: 'September 2026', short: 'Sep', role: 'baseline' },
+      '202610': { label: 'October 2026', short: 'Oct', role: 'baseline' },
+      '202611': { label: 'November 2026', short: 'Nov', role: 'qualifying', letter: 'N' },
+      '202612': { label: 'December 2026', short: 'Dec', role: 'qualifying', letter: 'D' },
+      '202701': { label: 'January 2027', short: 'Jan', role: 'qualifying', letter: 'J' },
+      '202702': { label: 'February 2027', short: 'Feb', role: 'qualifying', letter: 'F' }
+    };
+    const PERIOD_CODES = Object.keys(MONTH_META);
+    const BASELINE_CODES = ['202608', '202609', '202610'];
+    const QUAL_CODES = ['202611', '202612', '202701', '202702'];
+
+    const STORAGE_KEY = 'bggi_tracker_state_v1';
+
+    let appState = {
+      periods: { ...(SEED_DATA.periods || {}) },
+      periodMeta: { ...(SEED_DATA.periodMeta || {}) },
+      uplifts: Array.isArray(SEED_DATA.uplifts) ? [...SEED_DATA.uplifts] : [],
+      excludeGarcia: SEED_DATA.excludeGarcia !== undefined ? !!SEED_DATA.excludeGarcia : true,
+      excludeJohnJenny: SEED_DATA.excludeJohnJenny !== undefined ? !!SEED_DATA.excludeJohnJenny : false,
+      excludeAbdiel: SEED_DATA.excludeAbdiel !== undefined ? !!SEED_DATA.excludeAbdiel : false,
+      focusPeriod: SEED_DATA.focusPeriod || '202611',
+      activeTab: 'actionable',
+      lastAutoFocusQual: ''
+    };
+
+    let computed = null;
+    let pendingSlotCode = '';
+    let selectedTeamIbo = '';
+
+    function formatLocalDate(ms) {
+      const d = new Date(ms || Date.now());
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatPrettyDate(isoDate) {
+      const s = String(isoDate || '').trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return s;
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      if (Number.isNaN(d.getTime())) return s;
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function getEffectiveFileDate(meta) {
+      if (!meta) return '';
+      const dates = [meta.created_date, meta.modified_date, meta.as_of].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')));
+      if (dates.length > 0) return dates.sort()[dates.length - 1];
+      return meta.created_date || meta.as_of || '';
+    }
+
+    function buildPeriodTooltipText(code) {
+      const m = MONTH_META[code];
+      const loaded = Array.isArray(appState.periods[code]) && appState.periods[code].length > 0;
+      if (!loaded) return `${m ? m.label : code}\nNo CSV uploaded yet`;
+      const meta = appState.periodMeta[code] || {};
+      const effectiveDt = getEffectiveFileDate(meta);
+      const hasNewerMod = Boolean(meta.modified_date && meta.created_date && meta.modified_date > meta.created_date);
+      const primaryLabel = hasNewerMod ? 'Updated' : 'Created';
+      const prettyPrimary = effectiveDt ? formatPrettyDate(effectiveDt) : 'Unknown';
+      const status = (meta.mode || 'progress') === 'final' ? 'Month-End Summary' : 'In-Progress Report';
+      const lines = [
+        m ? m.label : code,
+        `${primaryLabel}: ${prettyPrimary}${effectiveDt && prettyPrimary !== effectiveDt ? ` (${effectiveDt})` : ''}`
+      ];
+      if (hasNewerMod) lines.push(`First uploaded: ${formatPrettyDate(meta.created_date)}`);
+      lines.push(`Status: ${status}`);
+      if (meta.filename) lines.push(`File: ${meta.filename}`);
+      return lines.join('\n');
+    }
+
+    function periodMonthEnd(code) {
+      const y = Number(String(code).slice(0, 4));
+      const m = Number(String(code).slice(4, 6));
+      if (!y || !m) return '';
+      const last = new Date(y, m, 0).getDate();
+      return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(last).padStart(2, '0')}`;
+    }
+
+    function isCreatedAfterMonthEnd(code, dateStr) {
+      const endStr = periodMonthEnd(code);
+      const s = String(dateStr || '').trim();
+      return Boolean(endStr && /^\d{4}-\d{2}-\d{2}$/.test(s) && s > endStr);
+    }
+
+    function isPreferredOverExisting(code, candMeta, existingMeta) {
+      const candKey = String(candMeta?.sync_key || '');
+      const existKey = String(existingMeta?.sync_key || '');
+      if (candKey && candKey === existKey) return false;
+
+      const candEff = getEffectiveFileDate(candMeta);
+      const existEff = getEffectiveFileDate(existingMeta);
+      const candFinal = isCreatedAfterMonthEnd(code, candEff) ? 1 : 0;
+      const existFinal = isCreatedAfterMonthEnd(code, existEff) ? 1 : 0;
+
+      if (candFinal !== existFinal) return candFinal > existFinal;
+      if (candEff !== existEff) return candEff > existEff;
+
+      const candTs = Number(candMeta?.modified_ts);
+      const existTs = Number(existingMeta?.modified_ts);
+      if (Number.isFinite(candTs) && Number.isFinite(existTs) && candTs !== existTs) {
+        return candTs > existTs;
+      }
+      return Boolean(candKey && candKey !== existKey);
+    }
+
+    function reconcilePeriodsAndFocus(newlyImportedQual = []) {
+      const loadedCodes = PERIOD_CODES.filter(c => Array.isArray(appState.periods[c]) && appState.periods[c].length > 0);
+      const loadedQual = QUAL_CODES.filter(c => loadedCodes.includes(c));
+      const latestQual = loadedQual[loadedQual.length - 1] || '202611';
+
+      for (const c of loadedCodes) {
+        const meta = appState.periodMeta[c] || (appState.periodMeta[c] = {});
+        const effDt = getEffectiveFileDate(meta);
+        if (effDt) {
+          if (!meta.created_date) meta.created_date = effDt;
+          meta.as_of = effDt;
+        }
+        if (isCreatedAfterMonthEnd(c, effDt)) {
+          if (!meta.modeManual || newlyImportedQual.includes(c)) {
+            meta.mode = 'final';
+            meta.modeManual = false;
+          }
+        } else if (!meta.modeManual) {
+          meta.mode = 'progress';
+        }
+      }
+
+      if (newlyImportedQual.length > 0 || latestQual > (appState.lastAutoFocusQual || '') || !loadedQual.includes(appState.focusPeriod)) {
+        appState.focusPeriod = latestQual;
+        appState.lastAutoFocusQual = latestQual;
+      }
+    }
+
+    // Persistence in browser localStorage when available
+    function loadSavedState() {
+      const seedQuals = [];
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.periods) {
+            appState = {
+              ...appState,
+              ...parsed,
+              periods: { ...(parsed.periods || {}) },
+              periodMeta: { ...(parsed.periodMeta || {}) }
+            };
+          }
+        }
+      } catch (_) {}
+
+      for (const [p, recs] of Object.entries(SEED_DATA.periods || {})) {
+        const seedMeta = SEED_DATA.periodMeta?.[p] || {};
+        const savedMeta = appState.periodMeta?.[p] || {};
+        const hasSaved = Array.isArray(appState.periods[p]) && appState.periods[p].length > 0;
+        const preferSeed = !hasSaved || isPreferredOverExisting(p, seedMeta, savedMeta);
+        if (preferSeed) {
+          appState.periods[p] = recs;
+          appState.periodMeta[p] = { ...seedMeta };
+          if (QUAL_CODES.includes(p)) seedQuals.push(p);
+        }
+      }
+      appState.uplifts = Array.isArray(SEED_DATA.uplifts) ? [...SEED_DATA.uplifts] : [];
+      reconcilePeriodsAndFocus(seedQuals);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (_) {}
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function fmt(n) {
+      return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function cleanCell(v) {
+      let s = String(v ?? '').trim();
+      while (s.startsWith("'")) s = s.slice(1).trim();
+      return s;
+    }
+
+    function parseNum(v) {
+      const s = cleanCell(v).replace(/[,$%]/g, '').trim();
+      const n = parseFloat(s);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    // RFC-4180 compliant CSV parser handling quoted fields & newlines
+    function parseCsvRows(text) {
+      const cleaned = text.replace(/^\uFEFF/, '');
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      for (let i = 0; i < cleaned.length; i++) {
+        const ch = cleaned[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (cleaned[i + 1] === '"') { field += '"'; i++; }
+            else { inQuotes = false; }
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ',') { row.push(field); field = ''; }
+          else if (ch === '\r') { /* skip */ }
+          else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+          else field += ch;
+        }
+      }
+      if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+      return rows;
+    }
+
+    function detectBonusPeriod(rows, filename) {
+      for (let i = 0; i < Math.min(6, rows.length); i++) {
+        if (rows[i].length >= 2 && cleanCell(rows[i][0]).toLowerCase() === 'bonus period') {
+          const bp = cleanCell(rows[i][1]);
+          if (MONTH_META[bp]) return bp;
+          if (/^20\d{4}$/.test(bp)) return null;
+        }
+      }
+      const low = String(filename || '').toLowerCase();
+      if (/bggi_tracker|raffle|verification|audit|master_ibo|_report|customer leads|volume allocation/.test(low)) return null;
+
+      const ymMatches = [];
+      for (const m of low.matchAll(/(?:^|[^\d])(20\d{2})[-_]?(0[1-9]|1[0-2])(?=[^\d]|$)/g)) {
+        ymMatches.push(m[1] + m[2]);
+      }
+      if (ymMatches.length > 0) {
+        for (const code of ymMatches) {
+          if (MONTH_META[code]) return code;
+        }
+        return null;
+      }
+
+      const years = Array.from(low.matchAll(/\b(20\d{2})\b/g), m => m[1]);
+      if (years.length === 0 || years.includes('2026')) {
+        const map2026 = [
+          [/\b(?:august|aug)\b/, '202608'],
+          [/\b(?:september|sept|sep)\b/, '202609'],
+          [/\b(?:october|oct)\b/, '202610'],
+          [/\b(?:november|nov)\b/, '202611'],
+          [/\b(?:december|dec)\b/, '202612']
+        ];
+        for (const [re, code] of map2026) if (re.test(low)) return code;
+      }
+      if (years.includes('2027')) {
+        const map2027 = [
+          [/\b(?:january|jan)\b/, '202701'],
+          [/\b(?:february|feb)\b/, '202702']
+        ];
+        for (const [re, code] of map2027) if (re.test(low)) return code;
+      }
+      return null;
+    }
+
+    function parseAmwayCsvText(text, filename, overrideCode) {
+      const rows = parseCsvRows(text);
+      const period = overrideCode || detectBonusPeriod(rows, filename);
+      if (!period || !MONTH_META[period]) {
+        throw new Error(`Could not detect Bonus Period (Aug 2026 – Feb 2027) in "${filename}". Click the target month slot directly to upload.`);
+      }
+
+      let headerIdx = -1;
+      for (let i = 0; i < Math.min(15, rows.length); i++) {
+        const joined = rows[i].map(cleanCell).join('|');
+        if (joined.includes('IBO Number') && (joined.includes('PPV') || joined.includes('IBO Level'))) {
+          headerIdx = i;
+          break;
+        }
+      }
+      if (headerIdx === -1) throw new Error(`Could not find Amway LOS header row in "${filename}".`);
+
+      const headers = rows[headerIdx].map(cleanCell);
+      const recs = [];
+      let currentLeg = 'Personal (Level 1)';
+
+      for (let rIdx = headerIdx + 1; rIdx < rows.length; rIdx++) {
+        const r = rows[rIdx];
+        if (!r || !r.some(c => cleanCell(c))) continue;
+        const map = {};
+        headers.forEach((h, j) => { map[h] = j < r.length ? r[j] : ''; });
+        const ibo = cleanCell(map['IBO Number']);
+        if (!ibo || !/\d/.test(ibo)) continue;
+
+        const lvl = Math.round(parseNum(map['IBO Level']) || 99);
+        const name = cleanCell(map['Name']);
+        if (lvl === 1) currentLeg = `${name} (Platinum)`;
+        else if (lvl === 2) currentLeg = name;
+
+        const ppv = Math.round(parseNum(map['PPV']) * 100) / 100;
+        const gpv = Math.round(parseNum(map['GPV']) * 100) / 100;
+        const vcs_pv = Math.round(parseNum(map['VCS PV']) * 100) / 100;
+        const rawVcsPct = parseNum(map['VCS %']);
+        const vcs_pct = ppv <= 0 ? 0 : Math.round(rawVcsPct * 10) / 10;
+
+        recs.push({
+          ibo,
+          sp: cleanCell(map['Sponsor IBO Number']),
+          lvl,
+          name,
+          dt: cleanCell(map['Entry Date']),
+          ppv,
+          gpv,
+          vcs_pv,
+          vcs_pct,
+          leg: currentLeg
+        });
+      }
+      return { period, recs };
+    }
+
+    function parseEntryDate(dtStr) {
+      if (!dtStr) return null;
+      const d = new Date(dtStr);
+      if (!isNaN(d.getTime())) {
+        const y = d.getFullYear();
+        const m = d.getMonth() + 1;
+        const day = d.getDate();
+        const iso = `${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        return { y, m, iso };
+      }
+      return null;
+    }
+
+    function evaluateMonth(rec, targetPv) {
+      const minVcsAtTarget = Math.round(0.60 * targetPv * 100) / 100;
+      if (!rec) {
+        return {
+          ppv: 0, vcs_pv: 0, vcs_pct: 0,
+          pv_met: false, vcs_met: false, qualified: false,
+          vcs_pv_needed: minVcsAtTarget,
+          any_pv_needed: Math.round((targetPv - minVcsAtTarget) * 100) / 100,
+          total_needed: Math.round(targetPv * 100) / 100,
+          is_close: false
+        };
+      }
+      const ppv = rec.ppv;
+      const vcs_pv = rec.vcs_pv;
+      const vcs_pct = rec.vcs_pct;
+      const pv_met = ppv >= targetPv - 1e-6;
+      const exactRatio = ppv > 0 ? (vcs_pv / ppv) * 100 : 0;
+      const vcs_met = ppv > 0 && (vcs_pct >= 60 || exactRatio >= 60 - 1e-6);
+      const qualified = pv_met && vcs_met;
+
+      if (qualified) {
+        return { ppv, vcs_pv, vcs_pct, pv_met, vcs_met, qualified: true, vcs_pv_needed: 0, any_pv_needed: 0, total_needed: 0, is_close: false };
+      }
+
+      const minVcsRatio = Math.max(0, 1.5 * ppv - 2.5 * vcs_pv);
+      const minVcsTarget = Math.max(0, 0.60 * targetPv - vcs_pv);
+      const vcs_pv_needed = Math.round(Math.max(minVcsRatio, minVcsTarget) * 100) / 100;
+      const any_pv_needed = Math.round(Math.max(0, targetPv - (ppv + vcs_pv_needed)) * 100) / 100;
+      const total_needed = Math.round((vcs_pv_needed + any_pv_needed) * 100) / 100;
+      const pvGap = Math.max(0, targetPv - ppv);
+      const is_close = (pv_met && !vcs_met) || (ppv > 0 && pvGap <= 75) || (ppv > 0 && ppv >= 0.75 * targetPv);
+
+      return { ppv, vcs_pv, vcs_pct, pv_met, vcs_met, qualified: false, vcs_pv_needed, any_pv_needed, total_needed, is_close };
+    }
+
+    function computeOrgSet(loadedCodes, rootIds) {
+      const set = new Set((rootIds || []).map(id => String(id || '').trim()).filter(Boolean));
+      if (!set.size) return set;
+      for (const c of loadedCodes) {
+        const stack = [];
+        for (const r of appState.periods[c]) {
+          while (stack.length && stack[stack.length - 1].lvl >= r.lvl) stack.pop();
+          const parent = stack.length ? stack[stack.length - 1].ibo : null;
+          if (set.has(r.ibo) || (parent && set.has(parent))) set.add(r.ibo);
+          stack.push({ lvl: r.lvl, ibo: r.ibo });
+        }
+      }
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const c of loadedCodes) {
+          for (const r of appState.periods[c]) {
+            if (set.has(r.sp) && !set.has(r.ibo)) { set.add(r.ibo); changed = true; }
+          }
+        }
+      }
+      return set;
+    }
+
+    function recompute() {
+      const loadedCodes = PERIOD_CODES.filter(c => Array.isArray(appState.periods[c]) && appState.periods[c].length > 0);
+
+      // Compute active org exclusion set (Garcia default ON; John & Jenny / Abdiel default OFF)
+      const activeRoots = [];
+      if (appState.excludeGarcia) activeRoots.push('6464701');
+      if (appState.excludeJohnJenny) activeRoots.push('8156397');
+      if (appState.excludeAbdiel) activeRoots.push('6555568');
+      const excluded = computeOrgSet(loadedCodes, activeRoots);
+
+      // Unified roster preferring latest period
+      const roster = {};
+      const order = [];
+      for (const c of [...loadedCodes].reverse()) {
+        for (const r of appState.periods[c]) {
+          if (!roster[r.ibo]) {
+            roster[r.ibo] = { ...r };
+            order.push(r.ibo);
+          }
+        }
+      }
+
+      const rosterHas = (id) => Object.prototype.hasOwnProperty.call(roster, id);
+      const countInRoster = (rootId) => {
+        let n = 0;
+        for (const id of computeOrgSet(loadedCodes, [rootId])) {
+          if (rosterHas(id)) n++;
+        }
+        return n;
+      };
+      const orgCounts = {
+        garcia: countInRoster('6464701'),
+        johnJenny: countInRoster('8156397'),
+        abdiel: countInRoster('6555568')
+      };
+
+      // Index records
+      const byPeriod = {};
+      for (const c of loadedCodes) {
+        byPeriod[c] = {};
+        for (const r of appState.periods[c]) byPeriod[c][r.ibo] = r;
+      }
+
+      // Resolve September uplifts
+      const upliftMap = {};
+      const resolvedUplifts = appState.uplifts.map(u => {
+        const iboKey = String(u.ibo || '').trim();
+        const q = String(u.query || iboKey || '').trim();
+        const amt = Number(u.amount || 74.84);
+        let matchedIbo = null;
+        if (iboKey && roster[iboKey]) matchedIbo = iboKey;
+        else if (roster[q]) matchedIbo = q;
+        else {
+          const qToks = q.toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+          for (const [id, info] of Object.entries(roster)) {
+            const rToks = new Set(info.name.toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').split(/\s+/).filter(Boolean));
+            if (qToks.length && qToks.every(t => rToks.has(t))) { matchedIbo = id; break; }
+          }
+        }
+        if (matchedIbo) upliftMap[matchedIbo] = amt;
+        return {
+          query: q,
+          amount: amt,
+          matchedIbo: matchedIbo || (iboKey || null),
+          matchedName: matchedIbo ? roster[matchedIbo].name : (u.name || null),
+          invoice: u.invoice || '',
+          date: u.date || ''
+        };
+      });
+
+      const loadedBase = BASELINE_CODES.filter(c => loadedCodes.includes(c));
+      const loadedQual = QUAL_CODES.filter(c => loadedCodes.includes(c));
+      const focus = (QUAL_CODES.includes(appState.focusPeriod) && loadedQual.includes(appState.focusPeriod))
+        ? appState.focusPeriod
+        : (loadedQual[loadedQual.length - 1] || '202611');
+      const focusLoaded = loadedCodes.includes(focus);
+
+      const ibos = [];
+      const coreRun = [];
+      let excludedCount = 0;
+
+      for (const id of order) {
+        if (excluded.has(id)) { excludedCount++; continue; }
+        const info = roster[id];
+        const parsedDt = parseEntryDate(info.dt);
+
+        let category = 'all_ibos';
+        if (parsedDt && parsedDt.iso >= '2026-11-01') category = 'core_run';
+        else if (parsedDt && parsedDt.y === 2026 && parsedDt.m === 10) category = 'oct_new';
+
+        const augPv = byPeriod['202608']?.[id]?.ppv ?? 0;
+        const sepRaw = byPeriod['202609']?.[id]?.ppv ?? 0;
+        const deduct = upliftMap[id] ?? 0;
+        const sepAdj = Math.round(Math.max(0, sepRaw - deduct) * 100) / 100;
+        const octPv = byPeriod['202610']?.[id]?.ppv ?? 0;
+
+        const baseVals = { '202608': augPv, '202609': sepAdj, '202610': octPv };
+        const denom = loadedBase.length === 3 ? 3 : Math.max(1, loadedBase.length);
+        const rawAvg = Math.round((loadedBase.reduce((s, c) => s + baseVals[c], 0) / denom) * 100) / 100;
+
+        let effectiveBase = 0;
+        let targetPv = 150;
+        let floorApplied = false;
+        if (category === 'all_ibos') {
+          floorApplied = rawAvg < 150;
+          effectiveBase = Math.round(Math.max(150, rawAvg) * 100) / 100;
+          targetPv = Math.round((effectiveBase + 100) * 100) / 100;
+        }
+
+        const qualMonths = {};
+        let wins = 0;
+        for (const qc of QUAL_CODES) {
+          const ev = evaluateMonth(byPeriod[qc]?.[id], targetPv);
+          ev.loaded = loadedCodes.includes(qc);
+          qualMonths[qc] = ev;
+          if (ev.loaded && ev.qualified) wins++;
+        }
+
+        const row = {
+          ...info,
+          category,
+          augPv, sepRaw, deduct, sepAdj, octPv,
+          rawAvg, floorApplied, effectiveBase, targetPv,
+          qualMonths,
+          focus: qualMonths[focus],
+          wins
+        };
+
+        if (category === 'core_run') coreRun.push(row);
+        else ibos.push(row);
+      }
+
+      ibos.sort((a, b) => {
+        const rank = r => r.wins >= 3 ? 0 : r.focus.qualified ? 1 : r.focus.is_close ? 2 : r.focus.ppv > 0 ? 3 : r.rawAvg > 0 ? 4 : 5;
+        const ra = rank(a), rb = rank(b);
+        if (ra !== rb) return ra - rb;
+        if (a.focus.ppv > 0 || b.focus.ppv > 0) return a.focus.total_needed - b.focus.total_needed || b.focus.ppv - a.focus.ppv;
+        return b.rawAvg - a.rawAvg || a.name.localeCompare(b.name);
+      });
+
+      // Compute full team hierarchy (uplineIbos, teamSize, and DFS teamLeaders)
+      const allTrackedRows = [...ibos, ...coreRun];
+      const rowByIbo = {};
+      for (const r of allTrackedRows) rowByIbo[r.ibo] = r;
+
+      const parentMap = {};
+      for (const r of allTrackedRows) {
+        const sp = String(r.sp || '').trim();
+        if (sp && rowByIbo[sp] && sp !== r.ibo) parentMap[r.ibo] = sp;
+      }
+
+      for (const c of [...loadedCodes].reverse()) {
+        const stack = [];
+        for (const rec of appState.periods[c]) {
+          while (stack.length && stack[stack.length - 1].lvl >= rec.lvl) stack.pop();
+          if (rowByIbo[rec.ibo] && !parentMap[rec.ibo]) {
+            for (let k = stack.length - 1; k >= 0; k--) {
+              const ancIbo = stack[k].ibo;
+              if (rowByIbo[ancIbo] && ancIbo !== rec.ibo) {
+                parentMap[rec.ibo] = ancIbo;
+                break;
+              }
+            }
+          }
+          stack.push({ lvl: rec.lvl, ibo: rec.ibo });
+        }
+      }
+
+      const childrenMap = {};
+      for (const r of allTrackedRows) childrenMap[r.ibo] = [];
+      const roots = [];
+      for (const r of allTrackedRows) {
+        const p = parentMap[r.ibo];
+        if (p && childrenMap[p]) childrenMap[p].push(r.ibo);
+        else roots.push(r.ibo);
+      }
+
+      const teamSizeMap = {};
+      for (const r of allTrackedRows) teamSizeMap[r.ibo] = 0;
+      for (const r of allTrackedRows) {
+        const chain = [];
+        const seen = new Set();
+        let cur = r.ibo;
+        while (cur && rowByIbo[cur] && !seen.has(cur)) {
+          seen.add(cur);
+          chain.push(cur);
+          cur = parentMap[cur];
+        }
+        chain.reverse();
+        r.uplineIbos = chain;
+        for (const u of chain) teamSizeMap[u] = (teamSizeMap[u] || 0) + 1;
+      }
+      for (const r of allTrackedRows) r.teamSize = teamSizeMap[r.ibo] || 1;
+
+      const teamLeaders = [];
+      const walkLeaders = (nodeIbo, depth) => {
+        const node = rowByIbo[nodeIbo];
+        const sz = teamSizeMap[nodeIbo] || 1;
+        let childDepth = depth;
+        if ((node.lvl || 99) > 1) {
+          if (sz > 1) {
+            teamLeaders.push({
+              ibo: nodeIbo,
+              name: node.name,
+              lvl: node.lvl,
+              depth,
+              teamSize: sz,
+              downlineCount: sz - 1,
+              leg: node.leg
+            });
+          }
+          childDepth = depth + 1;
+        }
+        const kids = (childrenMap[nodeIbo] || []).slice().sort((a, b) =>
+          (teamSizeMap[b] || 1) - (teamSizeMap[a] || 1) || rowByIbo[a].name.localeCompare(rowByIbo[b].name)
+        );
+        for (const kid of kids) walkLeaders(kid, childDepth);
+      };
+      roots.sort((a, b) => (teamSizeMap[b] || 1) - (teamSizeMap[a] || 1) || rowByIbo[a].name.localeCompare(rowByIbo[b].name));
+      for (const rt of roots) walkLeaders(rt, 0);
+
+      computed = { loadedCodes, loadedBase, excludedCount, orgCounts, resolvedUplifts, focus, focusLoaded, ibos, coreRun, roster, teamLeaders };
+      renderUI();
+    }
+
+    function getSelectedTeamLeader() {
+      if (!selectedTeamIbo || !computed) return null;
+      return (computed.teamLeaders || []).find(l => l.ibo === selectedTeamIbo) || null;
+    }
+
+    function updateActiveTeamUi() {
+      const chip = document.getElementById('activeTeamChip');
+      const leader = getSelectedTeamLeader();
+      if (!chip) return;
+      if (leader) {
+        chip.classList.remove('hidden');
+        chip.innerHTML = `Team: ${esc(leader.name)} (${leader.teamSize}) <button type="button" onclick="selectTeamFilter('')" class="font-bold hover:opacity-75 cursor-pointer" title="Return to full organization">&times; Full Org</button>`;
+      } else {
+        chip.classList.add('hidden');
+        chip.innerHTML = '';
+      }
+    }
+
+    function renderScopedKpis() {
+      if (!computed) return;
+      const { focus, focusLoaded, ibos, coreRun } = computed;
+      const fMeta = MONTH_META[focus];
+      const fMode = appState.periodMeta[focus]?.mode || 'progress';
+      const matchTeam = r => !selectedTeamIbo || (r.uplineIbos || []).includes(selectedTeamIbo);
+      const scopedIbos = ibos.filter(matchTeam);
+      const scopedCore = coreRun.filter(matchTeam);
+
+      const qualCount = scopedIbos.filter(r => r.focus.qualified).length;
+      const closeCount = scopedIbos.filter(r => r.focus.is_close).length;
+      const vcsShortCount = scopedIbos.filter(r => !r.focus.qualified && r.focus.pv_met).length;
+      const octCount = scopedIbos.filter(r => r.category === 'oct_new').length;
+      const winnersCount = scopedIbos.filter(r => r.wins >= 3).length;
+      const activeCount = scopedIbos.filter(r => r.focus.ppv > 0 || r.rawAvg > 0).length;
+      const leader = getSelectedTeamLeader();
+
+      document.getElementById('kpiQualified').textContent = qualCount;
+      document.getElementById('kpiQualifiedSub').textContent = focusLoaded
+        ? (fMode === 'final' ? 'Final month qualifiers' : `On track in ${fMeta.short} (60%+ VCS)`)
+        : `Upload ${fMeta.short} CSV to evaluate`;
+      document.getElementById('kpiClose').textContent = closeCount;
+      document.getElementById('kpiVcsShort').textContent = vcsShortCount;
+      document.getElementById('kpiOctNew').textContent = octCount;
+      document.getElementById('kpiCoreSub').textContent = `${scopedCore.length} Post-Nov 1 Core Run`;
+      document.getElementById('kpiWinners').textContent = winnersCount;
+      document.getElementById('kpiTotalSub').textContent = leader
+        ? `${scopedIbos.length} tracked in ${leader.name}'s team (${activeCount} active)`
+        : `Across ${scopedIbos.length} IBOs (${activeCount} active)`;
+    }
+
+    function selectTeamFilter(iboNum) {
+      selectedTeamIbo = iboNum || '';
+      const sel = document.getElementById('legFilterSelect');
+      if (sel) sel.value = selectedTeamIbo;
+      renderScopedKpis();
+      updateActiveTeamUi();
+      renderTable();
+    }
+
+    function renderUI() {
+      const { loadedCodes, loadedBase, excludedCount, orgCounts, resolvedUplifts, focus, focusLoaded, ibos, coreRun, teamLeaders } = computed;
+      const fMeta = MONTH_META[focus];
+      const fMode = appState.periodMeta[focus]?.mode || 'progress';
+
+      document.querySelectorAll('.focus-short-lbl').forEach(el => { el.textContent = fMeta.short; });
+      document.getElementById('chkExcludeGarcia').checked = !!appState.excludeGarcia;
+      document.getElementById('excludedCountLbl').textContent = orgCounts?.garcia ?? excludedCount;
+      const chkJJ = document.getElementById('chkExcludeJohnJenny');
+      if (chkJJ) chkJJ.checked = !!appState.excludeJohnJenny;
+      const lblJJ = document.getElementById('excludedJohnJennyCountLbl');
+      if (lblJJ) lblJJ.textContent = orgCounts?.johnJenny ?? 0;
+      const chkAbdiel = document.getElementById('chkExcludeAbdiel');
+      if (chkAbdiel) chkAbdiel.checked = !!appState.excludeAbdiel;
+      const lblAbdiel = document.getElementById('excludedAbdielCountLbl');
+      if (lblAbdiel) lblAbdiel.textContent = orgCounts?.abdiel ?? 0;
+      document.getElementById('hdrUpliftCount').textContent = resolvedUplifts.length;
+
+      if (selectedTeamIbo && !(teamLeaders || []).some(l => l.ibo === selectedTeamIbo)) {
+        selectedTeamIbo = '';
+      }
+      renderScopedKpis();
+      updateActiveTeamUi();
+
+      document.getElementById('focusTitleLbl').textContent = fMeta.label;
+      const pill = document.getElementById('focusModePill');
+      const fDate = getEffectiveFileDate(appState.periodMeta[focus] || {});
+      if (!focusLoaded) {
+        pill.textContent = 'Awaiting CSV Upload';
+        pill.className = 'px-2 py-0.5 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--muted-foreground)]';
+      } else if (fMode === 'final') {
+        pill.textContent = `Month-End Summary${fDate ? ' • ' + fDate : ''}`;
+        pill.className = 'px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--success)]/15 text-[var(--success)]';
+      } else {
+        pill.textContent = `In-Progress Report${fDate ? ' • ' + fDate : ''}`;
+        pill.className = 'px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--warning)]/15 text-[var(--warning)]';
+      }
+
+      // Notice banner
+      const missingBase = BASELINE_CODES.filter(c => !loadedCodes.includes(c)).map(c => MONTH_META[c].short);
+      const todayLocal = formatLocalDate(Date.now());
+      const staleProgress = loadedCodes.filter(c => {
+        const meta = appState.periodMeta[c] || {};
+        return (meta.mode || 'progress') === 'progress' && periodMonthEnd(c) < todayLocal;
+      }).map(c => `${MONTH_META[c].short} (created ${appState.periodMeta[c]?.created_date || appState.periodMeta[c]?.as_of || 'in-month'})`);
+
+      const notice = document.getElementById('statusNotice');
+      const notes = [];
+      if (loadedCodes.length === 0) {
+        notes.push(`<strong>No CSV data loaded yet:</strong> Everything runs 100% privately in your browser (<code class="font-mono">localStorage</code>). Click <strong>Match Data Folder</strong> to auto-load your synced folder or drop your monthly Amway LOS CSVs onto the cards above.`);
+      } else {
+        if (missingBase.length) notes.push(`<strong>Baseline awaiting:</strong> ${missingBase.join(', ')} CSV(s) (currently averaging ${loadedBase.map(c => MONTH_META[c].short).join(', ')}).`);
+        if (staleProgress.length) notes.push(`<strong>In-progress report for completed month(s):</strong> ${staleProgress.join(', ')} created on or before month-end (marked Progress until a post-month-end summary is added).`);
+        if (!focusLoaded) notes.push(`<strong>${fMeta.label} not uploaded yet:</strong> Upload your ${fMeta.short} progress CSV (e.g. as of the 29th) to calculate live gaps.`);
+      }
+      if (notes.length) {
+        notice.classList.remove('hidden');
+        notice.innerHTML = `<div>${notes.join(' &bull; ')}</div><div class="flex items-center gap-1.5"><button onclick="openDrivePicker()" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] font-semibold cursor-pointer">Match Data Folder</button><button onclick="document.getElementById('batchCsvInput').click()" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">Upload CSVs</button></div>`;
+      } else {
+        notice.classList.add('hidden');
+      }
+
+      // Period slots
+      const grid = document.getElementById('periodSlotsGrid');
+      grid.innerHTML = PERIOD_CODES.map((code, idx) => {
+        const m = MONTH_META[code];
+        const loaded = loadedCodes.includes(code);
+        const isQual = m.role === 'qualifying';
+        const isFocus = code === focus;
+        const count = loaded ? appState.periods[code].length : 0;
+        const meta = appState.periodMeta[code] || {};
+        const mode = meta.mode || 'progress';
+        const effectiveDt = getEffectiveFileDate(meta);
+        const hasNewerMod = Boolean(meta.modified_date && meta.created_date && meta.modified_date > meta.created_date);
+        const primaryLabel = hasNewerMod ? 'Updated' : 'Created';
+        const prettyPrimary = effectiveDt ? formatPrettyDate(effectiveDt) : 'Unknown';
+        const statusText = mode === 'final' ? 'Month-End Summary' : 'In-Progress Report';
+        const tipText = buildPeriodTooltipText(code);
+        const posCls = idx === 0 ? 'left-0' : idx === PERIOD_CODES.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2';
+        const hoverPopover = loaded
+          ? `<div onclick="event.stopPropagation()" class="pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity duration-150 absolute bottom-full mb-2 ${posCls} z-30 w-56 rounded-lg bg-slate-900 text-slate-50 shadow-lg p-2.5 text-[11px] leading-snug text-left">
+              <div class="font-bold mb-0.5">${esc(m.label)}</div>
+              <div>${primaryLabel}: <strong>${esc(prettyPrimary)}</strong>${effectiveDt && prettyPrimary !== effectiveDt ? ` <span class="font-mono opacity-80">(${esc(effectiveDt)})</span>` : ''}</div>
+              ${hasNewerMod ? `<div class="opacity-80">First uploaded: ${esc(formatPrettyDate(meta.created_date))}</div>` : ''}
+              <div>Type: <strong>${esc(statusText)}</strong></div>
+              ${meta.filename ? `<div class="opacity-80 break-words mt-0.5">File: ${esc(meta.filename)}</div>` : ''}
+            </div>`
+          : '';
+
+        return `
+          <div
+            title="${esc(tipText)}"
+            onclick="${isQual ? `selectFocus('${code}')` : `triggerSlot('${code}')`}"
+            ondragover="event.preventDefault()"
+            ondrop="handleDrop(event, '${code}')"
+            class="relative group rounded-lg p-2.5 border transition cursor-pointer flex flex-col justify-between gap-2 ${isFocus ? 'border-[var(--primary)] ring-1 ring-[var(--primary)] bg-[var(--card)]' : loaded ? 'border-[var(--success)]/50 bg-[var(--card)]' : 'border-dashed border-[var(--border)] bg-[var(--background)]'}"
+          >
+            ${hoverPopover}
+            <div>
+              <div class="flex items-center justify-between gap-1 text-xs">
+                <span class="font-bold uppercase tracking-wider text-[11px] ${isQual ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'}">${isQual ? (isFocus ? '★ Viewing' : 'Qualifying') : 'Baseline'}</span>
+                <span class="text-[11px] font-mono ${loaded ? 'text-[var(--success)] font-semibold' : 'text-[var(--muted-foreground)]'}">${loaded ? count + ' IBOs' : 'Empty'}</span>
+              </div>
+              <div class="font-bold text-xs mt-0.5">${esc(m.label)}</div>
+            </div>
+            <div class="flex items-center justify-between gap-1" onclick="event.stopPropagation()">
+              ${isQual && loaded ? `
+                <select onchange="setPeriodMode('${code}', this.value)" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[11px]">
+                  <option value="progress" ${mode === 'progress' ? 'selected' : ''}>Progress</option>
+                  <option value="final" ${mode === 'final' ? 'selected' : ''}>Summary (Final)</option>
+                </select>
+              ` : loaded && mode === 'progress' ? `<span class="text-[11px] font-semibold text-[var(--warning)]" title="${primaryLabel} on ${esc(effectiveDt)}">Progress${effectiveDt ? ' • ' + esc(effectiveDt) : ''}</span>` : `<span class="text-[11px] text-[var(--muted-foreground)]">${code === '202609' && resolvedUplifts.length ? resolvedUplifts.length + ' uplifts' : (loaded && effectiveDt ? esc(effectiveDt) : 'Drop CSV')}</span>`}
+              <button onclick="triggerSlot('${code}')" class="px-2 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--secondary)] text-[11px] font-semibold cursor-pointer">${loaded ? 'Replace' : 'Upload'}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Month table header tooltips
+      const tipClasses = ['underline', 'decoration-dotted', 'underline-offset-4', 'cursor-help'];
+      ['202608', '202609', '202610'].forEach(code => {
+        const th = document.getElementById(`thPeriod${code}`);
+        const isLoaded = loadedCodes.includes(code);
+        if (th) {
+          th.title = buildPeriodTooltipText(code);
+          tipClasses.forEach(cls => th.classList.toggle(cls, isLoaded));
+        }
+      });
+      ['thPeriodFocusPpv', 'thPeriodFocusVcs'].forEach(id => {
+        const th = document.getElementById(id);
+        if (th) {
+          th.title = buildPeriodTooltipText(focus);
+          tipClasses.forEach(cls => th.classList.toggle(cls, focusLoaded));
+        }
+      });
+
+      // Team selector dropdown (full sub-organizations, not just frontline legs)
+      const legSel = document.getElementById('legFilterSelect');
+      const totalCount = ibos.length + coreRun.length;
+      legSel.innerHTML = `<option value="">All Teams (${totalCount} IBOs)</option>` +
+        (teamLeaders || []).map(l => {
+          const pad = '\u00A0\u00A0'.repeat(l.depth || 0);
+          const arrow = (l.depth || 0) > 0 ? '↳ ' : '';
+          return `<option value="${esc(l.ibo)}">${pad}${arrow}${esc(l.name)} (${l.teamSize})</option>`;
+        }).join('');
+      legSel.value = selectedTeamIbo;
+
+      renderUpliftModal();
+      renderTable();
+    }
+
+    function setActiveTab(tab) {
+      appState.activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.className = active
+          ? 'tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+          : 'tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer';
+      });
+      renderTable();
+    }
+
+    function renderTable() {
+      const { focusLoaded, ibos, coreRun } = computed;
+      const q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
+      const tab = appState.activeTab;
+
+      let list = tab === 'core_run' ? coreRun : ibos;
+      list = list.filter(r => {
+        if (selectedTeamIbo && !(r.uplineIbos || []).includes(selectedTeamIbo)) return false;
+        if (q && !`${r.name} ${r.ibo} ${r.leg}`.toLowerCase().includes(q)) return false;
+        if (tab === 'core_run') return true;
+        if (tab === 'qualified') return r.focus.qualified;
+        if (tab === 'close') return r.focus.is_close;
+        if (tab === 'vcs_short') return !r.focus.qualified && r.focus.pv_met;
+        if (tab === 'oct_new') return r.category === 'oct_new';
+        if (tab === 'actionable') return r.focus.qualified || r.focus.is_close || r.focus.ppv > 0 || r.rawAvg >= 50 || r.category === 'oct_new' || r.wins > 0;
+        return true;
+      });
+
+      const tbody = document.getElementById('mainTableBody');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-[var(--muted-foreground)]">No IBOs match this filter yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(r => {
+        const f = r.focus;
+        const tierHtml = r.category === 'oct_new'
+          ? `<span class="px-2 py-0.5 rounded-full bg-[var(--link)]/15 text-[var(--link)] font-semibold">Oct New (150)</span>`
+          : r.category === 'core_run'
+          ? `<span class="px-2 py-0.5 rounded-full bg-[var(--warning)]/15 text-[var(--warning)] font-semibold">Core Run</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] font-medium">All IBOs (+100)</span>`;
+
+        const sepHtml = r.deduct > 0
+          ? `<div class="font-mono">${fmt(r.sepAdj)}</div><div class="text-[11px] text-[var(--muted-foreground)] font-mono">raw ${fmt(r.sepRaw)} (-${fmt(r.deduct)})</div>`
+          : `<span class="font-mono">${fmt(r.sepAdj)}</span>`;
+
+        const baseHtml = r.category === 'all_ibos'
+          ? `<div class="font-mono font-semibold">${fmt(r.effectiveBase)}</div><div class="text-[11px] text-[var(--muted-foreground)] font-mono">${r.floorApplied ? `avg ${fmt(r.rawAvg)} → 150` : '3-mo avg'}</div>`
+          : `<span class="text-[11px] text-[var(--muted-foreground)]">${esc(r.dt)}</span>`;
+
+        const isFinalMonth = (appState.periodMeta[computed.focus]?.mode || 'progress') === 'final';
+        let needHtml = '';
+        if (!focusLoaded) {
+          needHtml = `<span class="text-[var(--muted-foreground)]">Target: <strong class="text-[var(--foreground)] font-mono">${fmt(r.targetPv)} PV</strong> (${fmt(r.targetPv * 0.6)}+ VCS)</span>`;
+        } else if (r.category === 'core_run') {
+          needHtml = `<span class="text-[var(--warning)] font-semibold">Platinum's Core Run</span>`;
+        } else if (f.qualified) {
+          needHtml = `<span class="text-[var(--success)] font-bold">✓ Qualified (+${fmt(f.ppv - r.targetPv)} PV)</span>`;
+        } else if (isFinalMonth) {
+          if (f.pv_met && !f.vcs_met) {
+            needHtml = `<div><span class="text-[var(--error)] font-semibold">Missed • VCS Short</span> <span class="text-[var(--muted-foreground)]">(${f.vcs_pct.toFixed(0)}% vs 60%)</span></div>`;
+          } else if (f.ppv <= 0) {
+            needHtml = `<span class="text-[var(--muted-foreground)]">Missed &bull; No Volume</span>`;
+          } else {
+            const gap = Math.max(0, r.targetPv - f.ppv);
+            needHtml = `<div><span class="text-[var(--error)] font-semibold">Missed (-${fmt(gap)} PV short)</span> <span class="text-[var(--muted-foreground)]">(${fmt(f.ppv)} / ${fmt(r.targetPv)} PV)</span></div>`;
+          }
+        } else if (f.pv_met && !f.vcs_met) {
+          needHtml = `<div><span class="text-[var(--link)] font-semibold">PV Met • VCS Short:</span> Add <strong class="font-mono">+${fmt(f.vcs_pv_needed)} VCS PV</strong></div>`;
+        } else {
+          const parts = [];
+          if (f.vcs_pv_needed > 0) parts.push(`<strong>${fmt(f.vcs_pv_needed)} VCS PV</strong>`);
+          if (f.any_pv_needed > 0) parts.push(`${fmt(f.any_pv_needed)} any PV`);
+          needHtml = `<div>Needs <strong class="font-mono">+${fmt(f.total_needed)} PV</strong> <span class="text-[var(--muted-foreground)]">(${parts.join(' + ')})</span></div>`;
+        }
+
+        const pips = QUAL_CODES.map(qc => {
+          const m = r.qualMonths[qc];
+          const ltr = MONTH_META[qc].letter;
+          const cls = !m.loaded
+            ? 'bg-[var(--secondary)] text-[var(--muted-foreground)]'
+            : m.qualified
+            ? 'bg-[var(--success)] text-white'
+            : m.is_close
+            ? 'border border-[var(--warning)] text-[var(--warning)]'
+            : 'bg-[var(--border)] text-[var(--muted-foreground)]';
+          return `<span title="${MONTH_META[qc].label}: ${m.loaded ? fmt(m.ppv) + ' PV (' + m.vcs_pct + '% VCS)' : 'Not loaded'}" class="inline-flex items-center justify-center w-5 h-5 rounded text-[11px] font-bold ${cls}">${ltr}</span>`;
+        }).join(' ');
+
+        return `
+          <tr class="hover:bg-[var(--sidebar)]/60">
+            <td class="py-2.5 px-3">
+              <div class="font-semibold">${esc(r.name)}</div>
+              <div class="text-[11px] text-[var(--muted-foreground)] flex flex-wrap items-center gap-1">
+                <span><span class="font-mono">#${esc(r.ibo)}</span> &bull; ${esc(r.leg)}</span>
+                ${(r.teamSize || 1) > 1 && r.lvl > 1 ? `<button type="button" onclick="selectTeamFilter('${esc(r.ibo)}')" title="View ${esc(r.name)}'s full ${r.teamSize}-IBO team" class="px-1.5 py-0.5 rounded-full bg-[var(--link)]/10 text-[var(--link)] border border-[var(--link)]/30 hover:bg-[var(--link)]/20 text-[10px] font-semibold cursor-pointer">Team (${r.teamSize})</button>` : ''}
+              </div>
+            </td>
+            <td class="py-2.5 px-2.5 whitespace-nowrap">${tierHtml}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono tabular-nums">${fmt(r.augPv)}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums">${sepHtml}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono tabular-nums">${fmt(r.octPv)}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums">${baseHtml}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono font-bold tabular-nums">${r.category === 'core_run' ? 'Core Run' : fmt(r.targetPv)}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono font-bold tabular-nums">${fmt(f.ppv)}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono tabular-nums">
+              <span class="${f.vcs_met ? 'text-[var(--success)] font-bold' : f.ppv > 0 ? 'text-[var(--error)] font-semibold' : 'text-[var(--muted-foreground)]'}">${f.vcs_pct.toFixed(0)}%</span>
+              <div class="text-[11px] text-[var(--muted-foreground)]">${fmt(f.vcs_pv)}</div>
+            </td>
+            <td class="py-2.5 px-3">${needHtml}</td>
+            <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
+              <div class="inline-flex gap-1">${pips}</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">${r.wins}/3 mos</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function triggerSlot(code) {
+      pendingSlotCode = code;
+      const inp = document.getElementById('slotCsvInput');
+      inp.value = '';
+      inp.click();
+    }
+
+    function handleDrop(ev, code) {
+      ev.preventDefault();
+      if (ev.dataTransfer.files?.length) handleFilesSelected(ev.dataTransfer.files, code);
+    }
+
+    async function handleFilesSelected(fileList, overrideCode, isFolderScan = false) {
+      const csvFiles = Array.from(fileList || [])
+        .filter(f => /\.csv$/i.test(f.name || ''))
+        .sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
+
+      const multiMode = isFolderScan || csvFiles.length > 1;
+      const newlyImportedQual = [];
+      let matchedCount = 0;
+
+      for (const file of csvFiles) {
+        try {
+          const text = await file.text();
+          const { period, recs } = parseAmwayCsvText(text, file.name, overrideCode);
+          const createdDate = file.lastModified ? formatLocalDate(file.lastModified) : formatLocalDate(Date.now());
+          const isFinalFile = isCreatedAfterMonthEnd(period, createdDate);
+          const candMeta = {
+            mode: isFinalFile ? 'final' : 'progress',
+            modeManual: false,
+            filename: file.name,
+            as_of: createdDate,
+            created_date: createdDate,
+            modified_date: createdDate,
+            modified_ts: file.lastModified || 0,
+            sync_key: `localfile:${file.name}:${file.lastModified || 0}:${file.size || 0}`
+          };
+          const hasExisting = Array.isArray(appState.periods[period]) && appState.periods[period].length > 0;
+          if (!overrideCode && hasExisting && !isPreferredOverExisting(period, candMeta, appState.periodMeta[period])) {
+            continue;
+          }
+          appState.periods[period] = recs;
+          const isQual = MONTH_META[period].role === 'qualifying';
+          appState.periodMeta[period] = candMeta;
+          if (isQual) newlyImportedQual.push(period);
+          matchedCount++;
+        } catch (err) {
+          if (!multiMode) alert(err.message);
+        }
+      }
+
+      if (matchedCount > 0) {
+        reconcilePeriodsAndFocus(newlyImportedQual);
+        saveState();
+        recompute();
+      } else if (isFolderScan) {
+        alert('No Aug 2026 – Feb 2027 Amway LOS CSV files matched in that folder.');
+      }
+
+      pendingSlotCode = '';
+      const batchInp = document.getElementById('batchCsvInput');
+      if (batchInp) batchInp.value = '';
+      const folderInp = document.getElementById('folderCsvInput');
+      if (folderInp) folderInp.value = '';
+    }
+
+    function selectFocus(code) { appState.focusPeriod = code; saveState(); recompute(); }
+    function setPeriodMode(code, mode) { appState.periodMeta[code] = { ...(appState.periodMeta[code] || {}), mode, modeManual: true }; saveState(); recompute(); }
+    function setExcludeOrg(key, val) { appState[key] = !!val; saveState(); recompute(); }
+    function setExcludeGarcia(val) { setExcludeOrg('excludeGarcia', val); }
+    function toggleModal(id, open) { document.getElementById(id).classList.toggle('hidden', !open); }
+
+    function renderUpliftModal() {
+      const list = computed.resolvedUplifts;
+      document.getElementById('modalUpliftCount').textContent = list.length;
+      const box = document.getElementById('upliftRowsContainer');
+      if (!list.length) {
+        box.innerHTML = `<div class="text-xs text-[var(--muted-foreground)] text-center py-4">No September uplift adjustments loaded.</div>`;
+        return;
+      }
+      box.innerHTML = list.map(u => {
+        const metaParts = [u.invoice ? `Inv ${u.invoice}` : '', u.date || ''].filter(Boolean);
+        return `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs">
+          <div>
+            <strong>${esc(u.matchedName || u.query)}</strong>
+            ${u.matchedIbo ? `<span class="ml-1.5 font-mono text-[var(--success)]">#${esc(u.matchedIbo)}</span>` : `<span class="ml-1.5 text-[var(--warning)]">(matches once CSV loaded)</span>`}
+            ${metaParts.length ? `<div class="text-[11px] text-[var(--muted-foreground)] font-mono">${esc(metaParts.join(' • '))}</div>` : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[var(--error)] font-semibold">-${fmt(u.amount)} PV</span>
+          </div>
+        </div>
+      `;
+      }).join('');
+    }
+
+    function exportReportCsv() {
+      const fShort = MONTH_META[computed.focus].short;
+      const headers = ['IBO Number','Name','Frontline Leg','Entry Date','Rule Tier','Aug PV','Sep Raw PV','Sep Uplift Deducted','Sep Adj PV','Oct PV','3-Mo Avg','Effective Baseline','Target PV',`${fShort} PPV`,`${fShort} VCS PV`,`${fShort} VCS %`,`${fShort} Qualified`,`${fShort} VCS PV Needed`,`${fShort} Any PV Needed`,`${fShort} Total PV Needed`,'Months Qualified (of 4)'];
+      const matchTeam = r => !selectedTeamIbo || (r.uplineIbos || []).includes(selectedTeamIbo);
+      const rows = [...computed.ibos, ...computed.coreRun].filter(matchTeam).map(r => [
+        r.ibo, r.name, r.leg, r.dt, r.category,
+        r.augPv.toFixed(2), r.sepRaw.toFixed(2), r.deduct.toFixed(2), r.sepAdj.toFixed(2), r.octPv.toFixed(2),
+        r.rawAvg.toFixed(2), r.effectiveBase.toFixed(2), r.targetPv.toFixed(2),
+        r.focus.ppv.toFixed(2), r.focus.vcs_pv.toFixed(2), r.focus.vcs_pct.toFixed(1) + '%',
+        r.focus.qualified ? 'YES' : 'NO',
+        r.focus.vcs_pv_needed.toFixed(2), r.focus.any_pv_needed.toFixed(2), r.focus.total_needed.toFixed(2),
+        r.wins
+      ]);
+      const leader = getSelectedTeamLeader();
+      const teamSuffix = leader ? '_' + leader.name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 28) : '';
+      const csvContent = [headers, ...rows].map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `BGGI_Tracker_${computed.focus}${teamSuffix}.csv`;
+      a.click();
+    }
+
+    function downloadSelfHtml() {
+      // Replace tailwindcss gstatic script with Tailwind CDN fallback for offline/local browser opening if needed, while preserving current state!
+      let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      html = html.replace('https://cdn.tailwindcss.com', 'https://cdn.tailwindcss.com');
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'BGGI_Qualification_Tracker.html';
+      a.click();
+    }
+
+    const IS_LOCAL_HOST = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const DRIVE_BRIDGE_BASE = IS_LOCAL_HOST
+      ? window.location.origin
+      : 'http://127.0.0.1:8000';
+
+    const drivePickerState = {
+      currentId: '',
+      currentName: '',
+      source: 'gdrive_cli',
+      history: [],
+      parentId: null,
+      isSearch: false
+    };
+
+    function openDrivePicker() {
+      toggleModal('drivePickerModal', true);
+      drivePickerState.history = [];
+      if (!IS_LOCAL_HOST && window.location.protocol.startsWith('http')) {
+        document.getElementById('driveBreadcrumb').textContent = 'Browser Folder & CSV Auto-Match';
+        document.getElementById('driveFolderList').innerHTML = '';
+        document.getElementById('driveCsvPreview').classList.add('hidden');
+        document.getElementById('driveAuthBox').classList.add('hidden');
+        document.getElementById('driveOfflineBox').classList.remove('hidden');
+        document.getElementById('btnDriveUp').disabled = true;
+        document.getElementById('btnSelectDriveFolder').disabled = true;
+        document.getElementById('driveSelectedHint').textContent = 'Select a synced local/Drive folder above — files stay 100% in your browser.';
+        return;
+      }
+      const startId = SEED_DATA.driveFolderId || '';
+      const startName = SEED_DATA.driveFolderName || 'My Drive';
+      loadDriveFolder(startId, startName, '', true);
+    }
+
+    async function loadDriveFolder(folderId, folderName, query, skipHistory = false) {
+      const listEl = document.getElementById('driveFolderList');
+      const prevEl = document.getElementById('driveCsvPreview');
+      const authEl = document.getElementById('driveAuthBox');
+      const offEl = document.getElementById('driveOfflineBox');
+      const crumbEl = document.getElementById('driveBreadcrumb');
+      const btnSelect = document.getElementById('btnSelectDriveFolder');
+
+      if (!skipHistory && drivePickerState.currentId && !query && folderId !== drivePickerState.currentId) {
+        drivePickerState.history.push({ id: drivePickerState.currentId, name: drivePickerState.currentName });
+      }
+
+      listEl.innerHTML = `<div class="text-center py-4 text-[var(--muted-foreground)]">Connecting to Google Drive...</div>`;
+      prevEl.textContent = '';
+      prevEl.classList.remove('hidden');
+      authEl.classList.add('hidden');
+      offEl.classList.add('hidden');
+
+      const params = new URLSearchParams();
+      if (folderId) params.set('folder_id', folderId);
+      if (folderName) params.set('folder_name', folderName);
+      if (query) params.set('q', query);
+
+      try {
+        const res = await fetch(`${DRIVE_BRIDGE_BASE}/api/drive/folders?${params.toString()}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to load Google Drive folders');
+
+        if (!data.connected) {
+          crumbEl.textContent = 'Google Drive Sign-In Required';
+          listEl.innerHTML = '';
+          prevEl.textContent = 'Sign in or mount Google Drive to browse folders.';
+          authEl.classList.remove('hidden');
+          document.getElementById('driveAuthMsg').textContent = data.error || 'Google Drive sign-in required.';
+          document.getElementById('btnStartDriveAuth').classList.toggle('hidden', !data.can_start_auth);
+          btnSelect.disabled = true;
+          return;
+        }
+
+        drivePickerState.currentId = data.current_id || 'root';
+        drivePickerState.currentName = data.current_name || 'My Drive';
+        drivePickerState.source = data.source || 'gdrive_cli';
+        drivePickerState.parentId = data.parent_id !== undefined ? data.parent_id : null;
+        drivePickerState.isSearch = !!query;
+
+        crumbEl.textContent = drivePickerState.currentName;
+        document.getElementById('btnDriveUp').disabled = !query && drivePickerState.currentId === 'root';
+        document.getElementById('driveSelectedHint').textContent =
+          `Saved folder: ${data.selected_folder_name || data.selected_folder_id || 'Amway Personal / Data'}`;
+
+        const csvs = data.matching_csvs || [];
+        if (query) {
+          prevEl.textContent = 'Open a folder below from search results to preview matching CSVs.';
+        } else if (csvs.length > 0) {
+          prevEl.innerHTML = `<strong>Matched BGGI CSVs (${csvs.length}):</strong> ` +
+            csvs.map(c => `<span class="inline-block px-2 py-0.5 mr-1 mt-1 rounded bg-[var(--success)]/15 text-[var(--success)] font-semibold">${esc(c.short)}: ${esc(c.name)}</span>`).join('');
+        } else {
+          prevEl.textContent = 'No Aug 2026 – Feb 2027 Amway CSVs directly in this folder (open a subfolder below).';
+        }
+
+        const canSelect = !query && (drivePickerState.currentId !== 'root' || drivePickerState.source === 'local_drive');
+        btnSelect.disabled = !canSelect;
+
+        const folders = data.folders || [];
+        if (!folders.length) {
+          listEl.innerHTML = `<div class="text-center py-4 text-[var(--muted-foreground)]">No subfolders found here.</div>`;
+        } else {
+          listEl.innerHTML = folders.map(f => `
+            <div onclick="loadDriveFolder('${esc(f.id).replace(/'/g, "\\'")}', '${esc(f.name).replace(/'/g, "\\'")}', '')" class="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">
+              <span class="font-semibold">&#128193; ${esc(f.name)}</span>
+              <span class="text-[11px] text-[var(--muted-foreground)]">Open &rarr;</span>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        crumbEl.textContent = 'Local Bridge Offline';
+        listEl.innerHTML = '';
+        prevEl.classList.add('hidden');
+        offEl.classList.remove('hidden');
+        btnSelect.disabled = true;
+      }
+    }
+
+    function driveGoUp() {
+      if (drivePickerState.isSearch) { driveGoSaved(); return; }
+      if (drivePickerState.history.length > 0) {
+        const prev = drivePickerState.history.pop();
+        loadDriveFolder(prev.id, prev.name, '', true);
+        return;
+      }
+      if (drivePickerState.parentId !== null) {
+        loadDriveFolder(drivePickerState.parentId || 'root', drivePickerState.parentId || 'My Drive', '', true);
+        return;
+      }
+      loadDriveFolder('root', 'My Drive', '', true);
+    }
+
+    function driveGoSaved() {
+      drivePickerState.history = [];
+      loadDriveFolder(SEED_DATA.driveFolderId || '', SEED_DATA.driveFolderName || 'Amway Personal / Data', '', true);
+    }
+
+    function driveSearchFolders() {
+      const q = (document.getElementById('driveSearchInput').value || '').trim();
+      if (!q) return;
+      loadDriveFolder('', '', q, true);
+    }
+
+    function driveOpenByUrl() {
+      const raw = (document.getElementById('driveUrlInput').value || '').trim();
+      if (!raw) return;
+      loadDriveFolder(raw, '', '');
+    }
+
+    async function startDriveAuth() {
+      const btn = document.getElementById('btnStartDriveAuth');
+      const msg = document.getElementById('driveAuthMsg');
+      btn.disabled = true;
+      btn.textContent = 'Starting Sign-In...';
+      try {
+        const res = await fetch(`${DRIVE_BRIDGE_BASE}/api/drive/auth/start`, { method: 'POST' });
+        const data = await res.json();
+        if (data.ok && data.auth_url) {
+          window.open(data.auth_url, '_blank', 'noopener');
+          msg.innerHTML = `Sign-in opened in a new tab (<a href="${esc(data.auth_url)}" target="_blank" rel="noopener" class="underline font-semibold">open link again</a>). Complete sign-in, then click <strong>Refresh Folders</strong>.`;
+        } else {
+          msg.textContent = data.error || 'Could not start Google Drive sign-in.';
+        }
+      } catch (err) {
+        msg.textContent = 'Error starting sign-in: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign in with Google Drive';
+      }
+    }
+
+    async function confirmSelectDriveFolder() {
+      const btn = document.getElementById('btnSelectDriveFolder');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Matching Folder...';
+      try {
+        const selRes = await fetch(`${DRIVE_BRIDGE_BASE}/api/drive/select-folder`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            folder_id: drivePickerState.currentId,
+            folder_name: drivePickerState.currentName,
+            source: drivePickerState.source
+          })
+        });
+        const selData = await selRes.json();
+        if (!selRes.ok) throw new Error(selData.detail || 'Failed to select Google Drive folder');
+
+        const seedRes = await fetch(`${DRIVE_BRIDGE_BASE}/api/standalone-seed`);
+        const seed = await seedRes.json();
+        if (!seedRes.ok) throw new Error('Failed to fetch updated folder data');
+
+        appState.periods = { ...(seed.periods || {}) };
+        appState.periodMeta = { ...(seed.periodMeta || {}) };
+        if (Array.isArray(seed.uplifts)) appState.uplifts = [...seed.uplifts];
+        if (seed.focusPeriod) appState.focusPeriod = seed.focusPeriod;
+        SEED_DATA.driveFolderId = seed.driveFolderId || selData.drive_folder_id || '';
+        SEED_DATA.driveFolderName = seed.driveFolderName || selData.drive_folder_name || '';
+
+        const matchedQual = QUAL_CODES.filter(q => (selData.matched_periods || []).includes(q));
+        reconcilePeriodsAndFocus(matchedQual);
+        saveState();
+        recompute();
+        toggleModal('drivePickerModal', false);
+
+        const shorts = (selData.matched_periods || []).map(p => MONTH_META[p]?.short || p).join(', ');
+        alert(
+          shorts
+            ? `Connected "${SEED_DATA.driveFolderName}" — matched ${shorts}.`
+            : `Connected "${SEED_DATA.driveFolderName}". No Aug 2026 – Feb 2027 CSVs matched yet.`
+        );
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+
+    loadSavedState();
+    recompute();
+  </script>
+</body>
+</html>

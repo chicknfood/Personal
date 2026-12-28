@@ -33,6 +33,21 @@ JOHN_JENNY_ROOT_IBO = "8156397"    # Rivera, Jenny & Offi, John
 ABDIEL_ROOT_IBO = "6555568"        # Montes, Abdiel-Rene
 DEFAULT_EXCLUDED_ROOTS = [GARCIA_ROOT_IBO]
 DEFAULT_SEPT_UPLIFT_PV = 74.84
+DEFAULT_SEPT_UPLIFT_IBOS = [
+    "7010370147",
+    "7026601531",
+    "7022003789",
+    "6561704",
+    "7026161857",
+    "6555568",
+    "7010948723",
+    "7011080359",
+    "8156397",
+    "6681718",
+    "7009830772",
+    "7025237804",
+    "6104043",
+]
 
 _LAST_AUTO_SYNC_TS: float = 0.0
 
@@ -715,11 +730,15 @@ def compute_bggi_dashboard() -> Dict[str, Any]:
 
     # Resolve September uplifts (fixed backend CSV overrides legacy config entries)
     default_uplift = float(cfg.get("default_uplift_pv", DEFAULT_SEPT_UPLIFT_PV))
-    uplift_source = (
-        load_september_uplifts_from_csv()
-        if SEPT_UPLIFT_CSV_PATH.exists()
-        else cfg.get("september_uplifts", [])
-    )
+    if SEPT_UPLIFT_CSV_PATH.exists():
+        uplift_source = load_september_uplifts_from_csv()
+    elif cfg.get("september_uplifts"):
+        uplift_source = cfg.get("september_uplifts", [])
+    else:
+        uplift_source = [
+            {"query": ibo, "ibo_number": ibo, "name": "", "amount": default_uplift}
+            for ibo in DEFAULT_SEPT_UPLIFT_IBOS
+        ]
     ibo_uplifts, uplift_diagnostics = resolve_uplift_entries(
         uplift_source, roster, default_uplift
     )
@@ -1162,11 +1181,16 @@ def build_standalone_seed_payload() -> Dict[str, Any]:
             "sync_key": meta.get("sync_key", ""),
         }
 
-    uplift_source = (
-        load_september_uplifts_from_csv()
-        if SEPT_UPLIFT_CSV_PATH.exists()
-        else cfg.get("september_uplifts", [])
-    )
+    if SEPT_UPLIFT_CSV_PATH.exists():
+        uplift_source = load_september_uplifts_from_csv()
+    elif cfg.get("september_uplifts"):
+        uplift_source = cfg.get("september_uplifts", [])
+    else:
+        default_uplift = float(cfg.get("default_uplift_pv", DEFAULT_SEPT_UPLIFT_PV))
+        uplift_source = [
+            {"query": ibo, "ibo_number": ibo, "name": "", "amount": default_uplift}
+            for ibo in DEFAULT_SEPT_UPLIFT_IBOS
+        ]
     return {
         "periods": periods_seed,
         "periodMeta": period_meta_seed,
